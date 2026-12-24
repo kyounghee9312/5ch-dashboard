@@ -7,30 +7,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
   color-scheme:light;
-  --bg:#FBF6F7; --card:#FFF; --ink:#2A2326; --sub:#6A5E66; --line:#E8DCE1; --edge:#A08D97;
+  --bg:#FBF6F7; --card:#FFF; --ink:#2A2326; --sub:#51464C; --line:#E8DCE1; --edge:#A08D97;
   --accent:#2E8B6E; --accent-soft:#E3F7EF; --accent-ink:#14503F;
   --green:#1F7D57; --green-soft:#E3F5EC;
   --amber:#8A5A0B; --amber-soft:#FFF3DB; --amber-line:#EBCB8E;
   --red:#B3372F; --red-soft:#FDECEA; --dark:#2C2530;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Gowun Batang",serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 h1,h2,h3,p{margin:0}
-/* 제목·버튼·강조는 고운바탕, 나머지 본문은 Pretendard */
-h1,h2,h3,h4,button,b,strong,summary,.hooks p,.price,.cut .t{font-family:"Gowun Batang",serif;letter-spacing:-.01em}
-.item,.media .pic{font-family:inherit}
 :focus-visible{outline:3px solid #6C8FE0;outline-offset:2px}
 [hidden]{display:none!important}
 .wrap{max-width:1280px;margin:0 auto;padding:0 24px}
 
 
 header{padding:28px 0 22px;display:grid;justify-items:center;gap:14px;text-align:center}
-h1{width:fit-content;margin:0 auto;padding:16px 44px 14px;border-radius:22px;background:#BDEBDC;color:#14503F;font-size:34px;line-height:1.25;font-weight:800;letter-spacing:-.02em;text-align:center}
+h1{width:fit-content;margin:0 auto;padding:16px 44px 14px;border-radius:22px;background:#BDEBDC;color:#14503F;font-size:34px;line-height:1.25;font-weight:800;letter-spacing:-.01em;text-align:center}
 h1 small{display:block;font-size:.62em;font-weight:600;letter-spacing:0;line-height:1.4}
 header p{color:var(--sub);margin-top:12px}
 
@@ -65,7 +61,7 @@ header p{color:var(--sub);margin-top:12px}
 
 .cols{display:grid;grid-template-columns:380px minmax(0,1fr);gap:24px;align-items:start}
 .cols>*{min-width:0}
-h2{font-size:21px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;font-weight:800;letter-spacing:-.01em}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .filters input{grid-column:1/-1}
 .in{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--edge);border-radius:11px;background:#fff}
@@ -82,7 +78,7 @@ h2{font-size:21px;font-weight:800;letter-spacing:-.02em}
 .detail>section{padding:22px 26px}
 .detail>section+section{border-top:1px solid var(--line)}
 .detail h2.name{font-size:25px;line-height:1.35;margin:8px 0 4px}
-.detail h3{font-size:19px;font-weight:800;margin-bottom:4px;letter-spacing:-.02em}
+.detail h3{font-size:19px;font-weight:800;margin-bottom:4px;letter-spacing:-.01em}
 .hint{color:var(--sub);font-size:15.5px}
 .link{word-break:break-all;font-size:16px}
 .acts{margin-top:14px}
