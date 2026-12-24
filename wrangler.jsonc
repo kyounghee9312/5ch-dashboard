@@ -1,6 +1,9 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "5ch-dashboard",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public" },
+  "d1_databases": [{ "binding": "DB", "database_name": "5ch-dashboard", "database_id": "4aa69a2b-7859-44b6-a67d-6f5539946c01" }],
+  "kv_namespaces": [{ "binding": "FILES", "id": "47b78ed691dd46de860bdeb3f6ec76bf" }]
 }

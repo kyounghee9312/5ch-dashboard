@@ -1,0 +1,155 @@
+// 5채널 대시보드 서버: 상품 기록은 D1, 영상·사진 파일은 KV에 저장합니다.
+const CHUNK = 10485760, DAY = 864e5, SESSION = 90 * DAY, KEEP = 7 * DAY;
+const LIMIT = { video: { size: 104857600, count: 3 }, photo: { size: 20971520, count: 4 } };
+const TOTAL = 950000000;
+const TYPES = /^(video\/(mp4|quicktime|webm)|image\/(jpeg|png|webp|gif))$/;
+const ID = /^[a-z0-9]{6,40}$/;
+
+class Fail extends Error { constructor(status, code) { super(code); this.status = status; } }
+const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const sha = async text => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+const cookie = (value, age) => `__Host-s=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${age}`;
+const setting = async (env, k) => (await env.DB.prepare('SELECT v FROM settings WHERE k=?').bind(k).first())?.v ?? null;
+const putSetting = (env, k, v) => env.DB.prepare('INSERT INTO settings(k,v) VALUES(?1,?2) ON CONFLICT(k) DO UPDATE SET v=?2').bind(k, v);
+const token = req => (req.headers.get('Cookie') || '').match(/(?:^|; )__Host-s=([a-f0-9]{64})/)?.[1] || '';
+const chunkKeys = m => Array.from({ length: m.chunks }, (_, n) => `${m.id}/${n}`);
+
+async function authed(req, env) {
+  const t = token(req);
+  return !!t && !!(await env.DB.prepare('SELECT 1 FROM sessions WHERE id=? AND exp>?').bind(await sha(t), Date.now()).first());
+}
+async function openSession(env) {
+  const t = hex(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessions WHERE exp<?').bind(Date.now()),
+    env.DB.prepare('INSERT INTO sessions(id,exp) VALUES(?,?)').bind(await sha(t), Date.now() + SESSION)
+  ]);
+  return json({ ok: true }, 200, { 'Set-Cookie': cookie(t, SESSION / 1000) });
+}
+// 비밀번호를 여러 번 틀리면 15분 동안 막습니다.
+async function guard(req, env, check) {
+  const ip = await sha('ip:' + (req.headers.get('CF-Connecting-IP') || '')), now = Date.now();
+  const row = await env.DB.prepare('INSERT INTO attempts(ip,n,at) VALUES(?1,1,?2) ON CONFLICT(ip) DO UPDATE SET n=CASE WHEN at<?3 THEN 1 ELSE n+1 END, at=CASE WHEN at<?3 THEN ?2 ELSE at END RETURNING n').bind(ip, now, now - 9e5).first();
+  if (row.n > 10) throw new Fail(429, 'locked');
+  if (!await check()) throw new Fail(403, 'wrong');
+  await env.DB.prepare('DELETE FROM attempts WHERE ip=? OR at<?').bind(ip, now - DAY).run();
+}
+async function removeMedia(env, rows) {
+  if (!rows.length) return;
+  await Promise.all(rows.flatMap(chunkKeys).map(k => env.FILES.delete(k)));
+  await env.DB.prepare('DELETE FROM media WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(rows.map(m => m.id))).run();
+}
+// 지운 지 7일 지난 상품의 파일과 하루 넘게 끝나지 않은 업로드를 정리합니다.
+async function sweep(env, keep) {
+  const now = Date.now();
+  const { results } = await env.DB.prepare('SELECT m.id,m.chunks FROM media m LEFT JOIN items i ON i.id=m.item WHERE i.deleted<?1 OR (m.ready=0 AND m.at<?2) LIMIT 20').bind(now - keep, now - DAY).all();
+  await removeMedia(env, results);
+}
+async function body(req, max) {
+  const text = await req.text();
+  if (text.length > max) throw new Fail(413, 'too_big');
+  try { const v = JSON.parse(text); if (v && typeof v === 'object') return v; } catch {}
+  throw new Fail(400, 'bad_json');
+}
+
+async function api(req, env, ctx, path) {
+  const m = req.method, route = m + ' ' + path;
+  if (m !== 'GET' && req.headers.get('Origin') !== new URL(req.url).origin) throw new Fail(403, 'origin');
+
+  if (route === 'GET /session') {
+    const salt = await setting(env, 'salt');
+    return json({ setup: !salt, auth: !!salt && await authed(req, env), salt });
+  }
+  if (route === 'POST /setup') {
+    const b = await body(req, 2000);
+    if (!/^[a-f0-9]{32}$/.test(b.salt) || !/^[a-f0-9]{64}$/.test(b.key)) throw new Fail(400, 'bad_input');
+    if (await setting(env, 'salt')) throw new Fail(409, 'done');
+    await guard(req, env, async () => { const h = await setting(env, 'setup'); return !!h && h === await sha(String(b.token)); });
+    await env.DB.batch([putSetting(env, 'pass', await sha(b.key)), putSetting(env, 'salt', b.salt), env.DB.prepare("DELETE FROM settings WHERE k='setup'")]);
+    return openSession(env);
+  }
+  if (route === 'POST /login') {
+    const b = await body(req, 2000);
+    await guard(req, env, async () => { const h = await setting(env, 'pass'); return !!h && h === await sha(String(b.key)); });
+    return openSession(env);
+  }
+  if (!await authed(req, env)) throw new Fail(401, 'login');
+
+  if (route === 'POST /logout') {
+    await env.DB.prepare('DELETE FROM sessions WHERE id=?').bind(await sha(token(req))).run();
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
+  }
+  if (route === 'GET /state') {
+    const [items, media, set] = await env.DB.batch([
+      env.DB.prepare('SELECT data FROM items WHERE deleted IS NULL'),
+      env.DB.prepare('SELECT id,item,kind,name,type,size,chunks,w,h,dur,thumb,at FROM media WHERE ready=1 ORDER BY at'),
+      env.DB.prepare("SELECT k,v FROM settings WHERE k IN ('init','guide')")
+    ]);
+    const s = Object.fromEntries(set.results.map(r => [r.k, r.v]));
+    ctx.waitUntil(sweep(env, KEEP).catch(() => {}));
+    return json({ init: !!s.init, guide: s.guide ? JSON.parse(s.guide) : null, items: items.results.map(r => JSON.parse(r.data)), media: media.results });
+  }
+  if (route === 'POST /sync') {
+    const b = await body(req, 1500000), now = Date.now(), up = b.up || [], del = b.del || [];
+    if (!Array.isArray(up) || !Array.isArray(del) || up.some(x => !ID.test(x?.id)) || del.some(x => !ID.test(x))) throw new Fail(400, 'bad_input');
+    const run = [putSetting(env, 'init', '1')];
+    if (up.length) run.push(env.DB.prepare("INSERT INTO items(id,data,updated,deleted) SELECT json_extract(value,'$.id'),value,?2,NULL FROM json_each(?1) WHERE true ON CONFLICT(id) DO UPDATE SET data=excluded.data,updated=excluded.updated,deleted=NULL").bind(JSON.stringify(up), now));
+    if (del.length) run.push(env.DB.prepare('UPDATE items SET deleted=?2 WHERE deleted IS NULL AND id IN (SELECT value FROM json_each(?1))').bind(JSON.stringify(del), now));
+    if (b.guide && typeof b.guide === 'object') run.push(putSetting(env, 'guide', JSON.stringify(b.guide)));
+    await env.DB.batch(run);
+    return json({ ok: true });
+  }
+  if (route === 'POST /media') {
+    const b = await body(req, 200000), lim = Object.hasOwn(LIMIT, b.kind) && LIMIT[b.kind];
+    if (!lim || !ID.test(b.id) || !ID.test(b.item) || !TYPES.test(b.type) || b.type.startsWith('video') !== (b.kind === 'video') || !Number.isInteger(b.size) || b.size < 1) throw new Fail(400, 'bad_input');
+    if (b.size > lim.size) throw new Fail(413, 'too_big');
+    const thumb = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]*$/.test(b.thumb) ? b.thumb : '', num = v => Number.isFinite(v) && v > 0 ? v : 0;
+    const count = await env.DB.prepare('SELECT COUNT(*) n FROM media WHERE item=? AND kind=? AND ready=1').bind(b.item, b.kind).first();
+    if (count.n >= lim.count) throw new Fail(409, 'full');
+    const used = async () => (await env.DB.prepare('SELECT COALESCE(SUM(size),0) n FROM media').first()).n;
+    if (await used() + b.size > TOTAL) { await sweep(env, 0); if (await used() + b.size > TOTAL) throw new Fail(507, 'storage'); }
+    await env.DB.prepare('INSERT INTO media(id,item,kind,name,type,size,chunks,got,ready,w,h,dur,thumb,at) VALUES(?,?,?,?,?,?,?,0,0,?,?,?,?,?)')
+      .bind(b.id, b.item, b.kind, String(b.name).slice(0, 200), b.type, b.size, Math.ceil(b.size / CHUNK), num(b.w), num(b.h), num(b.dur), thumb, Date.now()).run();
+    return json({ chunk: CHUNK });
+  }
+  const p = path.match(/^\/media\/([a-z0-9]{6,40})(?:\/(\d{1,2}|done))?$/);
+  if (p) {
+    const row = await env.DB.prepare('SELECT id,type,size,chunks,got,ready FROM media WHERE id=?').bind(p[1]).first();
+    if (!row) throw new Fail(404, 'none');
+    if (m === 'DELETE' && !p[2]) { await removeMedia(env, [row]); return json({ ok: true }); }
+    if (m === 'POST' && p[2] === 'done') {
+      if (row.got !== row.chunks) throw new Fail(409, 'missing');
+      await env.DB.prepare('UPDATE media SET ready=1 WHERE id=?').bind(row.id).run();
+      return json({ ok: true });
+    }
+    const n = /^\d+$/.test(p[2]) ? +p[2] : -1;
+    if (n < 0 || n >= row.chunks) throw new Fail(404, 'none');
+    if (m === 'PUT') {
+      const want = n === row.chunks - 1 ? row.size - n * CHUNK : CHUNK;
+      if (row.ready || n > row.got || +req.headers.get('Content-Length') !== want) throw new Fail(400, 'bad_chunk');
+      await env.FILES.put(`${row.id}/${n}`, req.body);
+      await env.DB.prepare('UPDATE media SET got=MAX(got,?) WHERE id=?').bind(n + 1, row.id).run();
+      return json({ ok: true });
+    }
+    if (m === 'GET') {
+      const file = await env.FILES.get(`${row.id}/${n}`, 'stream');
+      if (!file) throw new Fail(404, 'not_yet');
+      return new Response(file, { headers: { 'Content-Type': 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
+    }
+  }
+  throw new Fail(404, 'none');
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const path = new URL(req.url).pathname;
+    if (!path.startsWith('/api/')) return new Response('찾는 화면이 없어요.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    try { return await api(req, env, ctx, path.slice(4)); }
+    catch (e) {
+      if (e instanceof Fail) return json({ error: e.message }, e.status);
+      console.error(e.stack || String(e));
+      return json({ error: 'server' }, 500);
+    }
+  }
+};
