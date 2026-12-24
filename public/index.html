@@ -22,10 +22,10 @@ h1,h2,h3,p{margin:0}
 .wrap{max-width:1280px;margin:0 auto;padding:0 24px}
 
 
-header{padding:28px 0 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
-h1{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-.03em}
-h1 small{display:block;font-size:.62em;font-weight:600;letter-spacing:-.01em;color:var(--pink-ink);line-height:1.4}
-header p{color:var(--sub);margin-top:6px}
+header{padding:28px 0 22px;display:grid;justify-items:center;gap:14px;text-align:center}
+h1{width:fit-content;margin:0 auto;padding:16px 44px 14px;border-radius:22px;background:var(--pink);color:#fff;font-size:34px;line-height:1.25;font-weight:800;letter-spacing:-.02em;text-align:center}
+h1 small{display:block;font-size:.62em;font-weight:600;letter-spacing:0;line-height:1.4}
+header p{color:var(--sub);margin-top:12px}
 
 .btn{min-height:44px;padding:8px 16px;border-radius:11px;border:1.5px solid var(--edge);background:#fff;font-weight:700;cursor:pointer}
 .btn:hover{background:var(--pink-soft)}
@@ -36,7 +36,7 @@ header p{color:var(--sub);margin-top:6px}
 .btn.text:hover{color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
-.stats{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px}
 .stats div{padding:14px 20px}
 .stats div+div{border-left:1px solid var(--line)}
 .stats dt,.stats span{display:block;font-size:15px;color:var(--sub);font-weight:600}
@@ -54,7 +54,7 @@ header p{color:var(--sub);margin-top:6px}
 
 .tag{display:inline-block;font-size:14px;font-weight:700;padding:1px 9px;border-radius:7px;background:#F1EAED;color:#54474D;white-space:nowrap}
 .tag.c1{background:#E8EEFB;color:#2F55A0}.tag.c2{background:#FFEBDD;color:#95460F}.tag.c3{background:#DFF3F3;color:#17646A}.tag.c4{background:#EFE7F8;color:#66409A}
-.tag.wait{background:#EEE8EB;color:#54474D}.tag.pub{background:var(--green-soft);color:var(--green)}.tag.dup{background:var(--amber-soft);color:var(--amber)}.tag.miss{background:var(--red-soft);color:var(--red)}
+.tag.wait{background:#EEE8EB;color:#54474D}.tag.pub{background:var(--green-soft);color:var(--green)}.tag.dup{background:var(--amber-soft);color:var(--amber)}
 
 .cols{display:grid;grid-template-columns:380px minmax(0,1fr);gap:24px;align-items:start}
 .cols>*{min-width:0}
@@ -97,11 +97,9 @@ h2{font-size:21px;font-weight:800;letter-spacing:-.02em}
 .hooks p{font-weight:700;margin-top:4px;line-height:1.45}
 
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);margin:14px 0 18px;border-bottom:1.5px solid var(--line)}
-.tab{border:0;background:none;min-height:58px;padding:6px 2px;cursor:pointer;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-1.5px;line-height:1.35}
+.tab{border:0;background:none;min-height:48px;padding:6px 2px;cursor:pointer;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-1.5px;line-height:1.35}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected=true]{color:var(--pink-ink);border-color:var(--pink)}
-.tab small{display:block;font-size:14px;font-weight:600;color:var(--red)}
-.tab small.y{color:var(--green)}
 
 .cut{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 16px;padding:14px 0;border-top:1px solid var(--line)}
 .cut .t{font-weight:800;font-variant-numeric:tabular-nums}
@@ -120,12 +118,6 @@ h2{font-size:21px;font-weight:800;letter-spacing:-.02em}
 .fm button{border:0;background:none;padding:4px 0;color:var(--sub);text-decoration:underline;cursor:pointer;min-height:32px}
 .photos{margin:4px 0 0;padding-left:24px}
 
-.chk{border-top:1px solid var(--line);display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));column-gap:14px}
-.chk .ch{padding:13px 0;font-weight:800}
-.chk .ch small{display:block;font-size:14.5px;font-weight:700;color:var(--red)}
-.chk .ch small.y{color:var(--green)}
-.chk label{display:flex;gap:9px;padding:13px 10px 13px 0;cursor:pointer;font-size:16px;line-height:1.45}
-.chk input{width:22px;height:22px;flex:none;accent-color:var(--green);margin:1px 0 0}
 
 .tools{margin-top:26px;border-top:1px solid var(--line);padding-top:12px;justify-content:space-between;color:var(--sub);font-size:15.5px}
 
@@ -143,7 +135,7 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 
 #gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 #gate form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 26px;width:min(440px,100%)}
-#gate h1{font-size:24px}
+#gate h1{font-size:28px}
 #gate p{margin:8px 0 18px}
 #gate .btn{width:100%}
 .slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;margin-top:14px}
@@ -173,21 +165,14 @@ textarea.in{resize:vertical;min-height:84px;display:block}
   .guide .cards>div:nth-child(3){border-left:0}
   .guide .cards>div:nth-child(n+3){border-top:1px solid var(--line)}
   .hooks{grid-template-columns:1fr}
-  .chk{grid-template-columns:1fr}
   .slots{grid-template-columns:minmax(0,1fr)}
-  .chk .ch{padding-bottom:0}.chk .ch small{display:inline;margin-left:6px}
-  .chk label{padding:9px 0}
-  .chk>:last-child{padding-bottom:14px}
 }
 @media(max-width:820px){
   .wrap{padding:0 16px}
-  header{padding:20px 0 16px}
-  h1{font-size:25px}
+  header{padding:20px 0 16px;justify-items:stretch}
+  h1{font-size:29px}
   header .btn{width:100%}
-  .stats{grid-template-columns:repeat(6,1fr)}
-  .stats div{grid-column:span 2;padding:10px 12px;text-align:center}
-  .stats div:nth-child(n+4){grid-column:span 3;border-top:1px solid var(--line)}
-  .stats div:nth-child(4){border-left:0}
+  .stats div{padding:10px 4px;text-align:center}
   .stats b{font-size:24px}
   .cols{grid-template-columns:minmax(0,1fr)}
   .detail{scroll-margin-top:12px}
@@ -274,10 +259,6 @@ const CH=[
   {id:'clip',n:'네이버 클립',s:'클립',v:1,cap:'설명란',where:'설명란 주소가 눌러지는지 확인하고, 안 되면 프로필에 넣어 주세요.',extra:['네이버클립','클립추천']},
   {id:'threads',n:'스레드',s:'스레드',v:0}
 ];
-const V_CHECK=[['sub','영상 자막에 대가성 문구 넣음'],['desc','설명란(캡션)에 대가성 문구 넣음'],['wm','워터마크 제거·안전 영역 확인']];
-const T_CHECK=[['comment','첫 댓글에 링크·대가성 문구 넣음'],['nolink','본문에 링크가 없음']];
-const checksOf=c=>c.v?V_CHECK:T_CHECK;
-
 /* ---------- 훅 문장 ---------- */
 const hasB=w=>{const c=w.trim().charCodeAt(w.trim().length-1);return c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:null};
 const josa=(w,a,b)=>{const h=hasB(w);return w+(h===null?`${a}(${b})`:h?a:b)};
@@ -336,11 +317,10 @@ const text=(p,k)=>p.edits[editKey(p,k)]??draft(p)[k];
 
 /* ---------- 저장 ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const allChecks=()=>Object.fromEntries(CH.map(c=>[c.id,Object.fromEntries(checksOf(c).map(x=>[x[0],true]))]));
 function samples(){
   const t=Date.now(),d=864e5;
   const mk=(name,cat,price,memo,n,o)=>({id:uid(),name,cat,price,link:'https://link.coupang.com/a/EXAMPLE'+n,memo,hook:0,pub:false,pubAt:0,dupOk:false,checks:{},edits:{},at:t-(4-n)*d,...o});
-  return [mk('에어프라이어','high',89000,'5L 용량, 바스켓 분리 세척, 온도·시간 조절',1,{pub:true,pubAt:t-2*d,checks:allChecks()}),
+  return [mk('에어프라이어','high',89000,'5L 용량, 바스켓 분리 세척, 온도·시간 조절',1,{pub:true,pubAt:t-2*d}),
     mk('간편식 3분 먹거리','food',15900,'전자레인지 3분, 1인분씩 개별 포장, 실온 보관',2),
     mk('주방 서랍 정리템','home',12900,'칸 크기 조절, 수저·조리도구 구분 수납, 물세척 가능',3)];
 }
@@ -350,7 +330,8 @@ function clean(raw){
   const items=raw.items.filter(x=>x&&str(x.name,60).trim()).map(x=>{
     let id=typeof x.id==='string'&&/^[a-z0-9]{6,30}$/.test(x.id)?x.id:uid();if(ids.has(id))id=uid();ids.add(id);
     const checks={},edits={};
-    for(const c of CH){checks[c.id]={};for(const [k] of checksOf(c))checks[c.id][k]=x.checks?.[c.id]?.[k]===true}
+    // 예전 화면에서 체크한 기록은 지우지 않고 그대로 둡니다.
+    for(const c of CH)for(const k in x.checks?.[c.id]||{})if(/^[a-z]{1,10}$/.test(k))(checks[c.id]??={})[k]=x.checks[c.id][k]===true;
     if(x.edits&&typeof x.edits==='object')for(const k in x.edits)if(typeof x.edits[k]==='string'&&/^\w+@[0-2]$/.test(k))edits[k]=x.edits[k].slice(0,3000);
     return {id,name:str(x.name,60).trim(),cat:Object.hasOwn(CATS,x.cat)?x.cat:'home',price:Number.isFinite(x.price)&&x.price>=0?Math.round(x.price):0,link:str(x.link,600).trim(),memo:str(x.memo,300),hook:[0,1,2].includes(x.hook)?x.hook:0,pub:x.pub===true,pubAt:Number.isFinite(x.pubAt)?x.pubAt:0,dupOk:x.dupOk===true,checks,edits,at:Number.isFinite(x.at)?x.at:0};
   });
@@ -582,9 +563,6 @@ function matches(p,pool){
 const dups=p=>matches(p,db.items.slice(0,db.items.indexOf(p)));   // 먼저 등록한 상품과 비교
 const status=p=>p.pub?'pub':!p.dupOk&&dups(p).length?'dup':'wait';
 const ST={wait:'대기',pub:'발행됨',dup:'중복 주의'};
-const chDone=(p,c)=>checksOf(c).every(([k])=>p.checks[c.id][k]);
-const discDone=p=>CH.every(c=>c.v?p.checks[c.id].sub&&p.checks[c.id].desc:p.checks[c.id].comment);
-const allDone=p=>CH.every(c=>chDone(p,c));
 const day=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
 const isSample=l=>/\/EXAMPLE\d*$/.test(l);
 const linkOk=p=>!!p.link&&!isSample(p.link);
@@ -606,7 +584,7 @@ const stTag=p=>{const s=status(p);return `<span class="tag ${s}">${ST[s]}</span>
 
 function renderTop(){
   const c=s=>db.items.filter(p=>status(p)===s).length,d=c('dup');
-  $('#stats').innerHTML=[['전체',db.items.length],['대기',c('wait')],['발행됨',c('pub')],['중복 주의',d,d?'hot':''],['대가성 완료',db.items.filter(discDone).length]]
+  $('#stats').innerHTML=[['전체',db.items.length],['대기',c('wait')],['발행됨',c('pub')],['중복 주의',d,d?'hot':'']]
     .map(([n,v,k])=>`<div class="${k||''}"><span>${n}</span><b>${v}</b></div>`).join('');
 }
 function renderGuide(){
@@ -617,8 +595,8 @@ function renderList(){
   const rows=db.items.filter(p=>(!fc||p.cat===fc)&&(!fs||status(p)===fs)&&(!q||normName(p.name+p.memo).includes(q))).reverse();
   $('#lh').textContent=`상품 목록 ${rows.length}개`;
   $('#list').innerHTML=rows.length?rows.map(p=>`<li><button class="item" data-sel="${p.id}" aria-current="${p.id===sel}">
-    <span class="row" style="gap:6px">${catTag(p)}${stTag(p)}${p.pub&&!discDone(p)?'<span class="tag miss">대가성 미완료</span>':''}</span>
-    <b>${esc(p.name)}</b><small>${p.price?won(p.price):'가격 없음'} · ${p.pub&&p.pubAt?day(p.pubAt)+' 발행':`확인 완료 ${CH.filter(c=>chDone(p,c)).length}/5채널`}</small></button></li>`).join('')
+    <span class="row" style="gap:6px">${catTag(p)}${stTag(p)}</span>
+    <b>${esc(p.name)}</b><small>${p.price?won(p.price):'가격 없음'} · ${p.pub&&p.pubAt?day(p.pubAt)+' 발행':day(p.at)+' 등록'}</small></button></li>`).join('')
     :`<li class="empty">${db.items.length?'조건에 맞는 상품이 없어요.<br><button class="btn" data-act="clearf">필터 지우기</button>':'아직 등록한 상품이 없어요.<br><button class="btn" data-act="add">첫 상품 등록</button>'}</li>`;
 }
 function field(p,k,label,o={}){
@@ -673,12 +651,6 @@ function dupNote(p){
   return p.dupOk?`<p class="hint" style="margin-top:10px">비슷한 상품이 있지만 다른 상품으로 확인했어요. <button class="btn text" data-act="dupundo">확인 취소</button></p>`
     :`<div class="note warn"><b>먼저 등록한 상품과 겹쳐요</b><ul>${li}</ul><button class="btn" data-act="dupok">다른 상품이 맞아요</button></div>`;
 }
-function checkNote(p){
-  if(allDone(p))return '<div class="note good"><b>5채널 확인이 모두 끝났어요.</b></div>';
-  const bad=CH.filter(c=>!chDone(p,c)).map(c=>c.s);
-  return `<div class="note bad"><b>아직 확인하지 않은 채널이 ${bad.length}곳 있어요:</b> ${bad.join(', ')}</div>`;
-}
-const tabMark=(p,c)=>{const n=checksOf(c).filter(([k])=>!p.checks[c.id][k]).length;return n?`<small>${n}개 남음</small>`:'<small class="y">확인 완료</small>'};
 function renderDetail(){
   const p=cur(),el=$('#detail');
   if(!p){el.innerHTML='<section><p class="hint">목록에서 상품을 고르면 5채널 문구가 여기에 나옵니다.</p></section>';return}
@@ -696,10 +668,8 @@ function renderDetail(){
   <section><h3>2. 훅 고르기</h3><p class="hint">고른 훅이 5채널 문구에 모두 들어갑니다. 스레드에는 반말로 바뀌어 들어가요.</p>
     <fieldset class="hooks" aria-label="훅 3안">${HOOKS[p.cat].map((h,i)=>`<label><input type="radio" name="hook" value="${i}" ${p.hook===i?'checked':''}><span>${h[0]}</span><p>${esc(h[1](p))}</p></label>`).join('')}</fieldset></section>
   <section><h3>3. 채널별 문구 복사하기</h3><p class="hint">칸 안에서 바로 고칠 수 있고, 고친 내용은 저장됩니다.</p>
-    <div class="tabs" role="tablist" aria-label="채널"></div><div id="panel" role="tabpanel"></div></section>
-  <section><h3>4. 올리기 전 확인</h3><p class="hint">실제 게시물에 넣은 것을 보고 체크해 주세요.</p><div id="dChk"></div>
-    <div style="margin-top:16px">${CH.map(c=>`<div class="chk"><div class="ch">${c.n}<span data-mark="${c.id}"></span></div>${checksOf(c).map(([k,l])=>`<label><input type="checkbox" data-ch="${c.id}" data-ck="${k}" ${p.checks[c.id][k]?'checked':''}><span>${l}</span></label>`).join('')}</div>`).join('')}</div></section>`;
-  $('.tabs').innerHTML=CH.map(c=>`<button class="tab" role="tab" id="t_${c.id}" data-tab="${c.id}" aria-controls="panel">${c.s}<span data-mark="${c.id}"></span></button>`).join('');
+    <div class="tabs" role="tablist" aria-label="채널"></div><div id="panel" role="tabpanel"></div></section>`;
+  $('.tabs').innerHTML=CH.map(c=>`<button class="tab" role="tab" id="t_${c.id}" data-tab="${c.id}" aria-controls="panel">${c.s}</button>`).join('');
   renderPanel();renderState();renderMedia();
 }
 function renderPanel(){
@@ -709,11 +679,9 @@ function renderPanel(){
 }
 function renderState(){
   const p=cur();if(!p)return;
-  $('#dTags').innerHTML=catTag(p)+stTag(p)+(p.pub&&!discDone(p)?'<span class="tag miss">대가성 미완료</span>':'');
+  $('#dTags').innerHTML=catTag(p)+stTag(p);
   $('#dDup').innerHTML=dupNote(p);
   $('#dPub').innerHTML=p.pub?'<button class="btn" data-act="unpub">대기로 되돌리기</button>':'<button class="btn ok" data-act="pub">발행됨으로 바꾸기</button>';
-  $('#dChk').innerHTML=checkNote(p);
-  CH.forEach(c=>document.querySelectorAll(`[data-mark="${c.id}"]`).forEach(m=>m.innerHTML=tabMark(p,c)));
 }
 const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+3+'px'};
 function render(){renderTop();renderGuide();renderList();renderDetail()}
@@ -788,9 +756,8 @@ const ACT={
   dupok(){cur().dupOk=true;touch()},dupundo(){cur().dupOk=false;touch()},
   unpub:()=>setPub(false),
   pub(){
-    const p=cur(),miss=CH.filter(c=>!chDone(p,c)),d=status(p)==='dup';
-    if(!miss.length&&!d)return setPub(true);
-    ask('아직 확인할 것이 있어요',`${d?'<div class="note warn">먼저 등록한 상품과 겹치는 상품이에요.</div>':''}${miss.length?`<div class="note bad"><ul>${miss.map(c=>`<li><b>${c.n}</b>: ${checksOf(c).filter(([k])=>!p.checks[c.id][k]).map(x=>x[1]).join(', ')}</li>`).join('')}</ul></div>`:''}`,'그래도 발행됨으로 바꾸기',()=>setPub(true));
+    if(status(cur())!=='dup')return setPub(true);
+    ask('겹치는 상품이 있어요','<div class="note warn">먼저 등록한 상품과 겹치는 상품이에요.</div>','그래도 발행됨으로 바꾸기',()=>setPub(true));
   },
   del(){
     const p=cur(),i=db.items.indexOf(p);db.items.splice(i,1);sel=db.items.at(-1)?.id||null;save();render();
@@ -856,7 +823,6 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,p=cur();
   if(t.name==='hook'){p.hook=+t.value;save();renderPanel()}
-  else if(t.dataset.ck){p.checks[t.dataset.ch][t.dataset.ck]=t.checked;touch()}
 });
 document.addEventListener('keydown',e=>{
   if(!e.target.matches?.('.tab')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
