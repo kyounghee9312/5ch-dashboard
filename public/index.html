@@ -58,15 +58,6 @@ h1 small{font-size:.56em;letter-spacing:0;color:var(--accent);white-space:nowrap
 .btn.text:hover{color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
-.guide{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:24px}
-.guide summary{padding:12px 20px;cursor:pointer}
-.guide .cards{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
-.guide .cards>div{padding:14px 20px 16px}
-.guide .cards>div+div{border-left:1px solid var(--line)}
-.guide .cards p{font-size:15.5px;color:var(--sub)}
-.guide .cards .price{color:var(--ink);margin:6px 0 2px;font-size:16.5px}
-.guide .foot{border-top:1px solid var(--line);padding:6px 20px;font-size:15px;color:var(--sub);justify-content:space-between}
-
 .tag{display:inline-block;font-size:14px;padding:1px 9px;border-radius:7px;background:#F3ECE2;color:#5E5146;white-space:nowrap}
 .tag.c1{background:#FAE3CE;color:#804117}.tag.c2{background:#FFE7BF;color:#804A00}.tag.c3{background:#D6F2EA;color:#17685A}.tag.c4{background:#FDDBE3;color:#93344F}
 .tag.wait{background:#F3ECE2;color:#5E5146}.tag.pub{background:var(--green-soft);color:var(--green)}.tag.dup{background:var(--amber-soft);color:var(--amber)}
@@ -201,9 +192,6 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 
 @media(max-width:1080px){
   .cols{grid-template-columns:320px minmax(0,1fr);gap:18px}
-  .guide .cards{grid-template-columns:1fr 1fr}
-  .guide .cards>div:nth-child(3){border-left:0}
-  .guide .cards>div:nth-child(n+3){border-top:1px solid var(--line)}
   .hooks{grid-template-columns:1fr}
   .slots{grid-template-columns:minmax(0,1fr)}
 }
@@ -212,8 +200,6 @@ textarea.in{resize:vertical;min-height:84px;display:block}
   .hero{grid-template-columns:minmax(0,1fr);gap:14px;margin:16px 0 12px;padding:18px 16px 16px;text-align:center}
   h1{font-size:32px}
   .hero p{font-size:16px}
-  .guide{margin-bottom:12px}
-  .guide summary{padding:12px 16px}
   .cols{grid-template-columns:minmax(0,1fr)}
   .detail{scroll-margin-top:12px}
   .detail>section{padding:16px}
@@ -226,8 +212,6 @@ textarea.in{resize:vertical;min-height:84px;display:block}
   .back{display:inline-block}
 }
 @media(max-width:520px){
-  .guide .cards{grid-template-columns:1fr}
-  .guide .cards>div+div{border-left:0;border-top:1px solid var(--line)}
   .cut{grid-template-columns:minmax(0,1fr)}
   .cut .t small{display:inline;margin-left:8px}
   .tab{font-size:16px}
@@ -244,9 +228,6 @@ textarea.in{resize:vertical;min-height:84px;display:block}
     <button class="btn cta" data-act="add">+ 새 상품 등록</button>
     <div id="dupBox" hidden></div>
   </header>
-  <details class="guide" id="guide"><summary>카테고리별 가격대·소싱 포인트</summary><div class="cards" id="guideCards"></div>
-    <div class="foot row"><span>처음 값은 예시입니다. 내 기준에 맞게 고쳐 쓰세요.</span><button class="btn text" data-act="guide">기준 고치기</button></div></details>
-
   <div class="cols" id="cols">
     <section aria-labelledby="lh" id="listCol">
       <h2 id="lh">상품 목록</h2>
@@ -279,9 +260,6 @@ textarea.in{resize:vertical;min-height:84px;display:block}
   <div id="formDup" aria-live="polite"></div>
   <div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn main" id="formOk">등록</button></div>
 </form></dialog>
-
-<dialog id="guideDlg" aria-labelledby="gt"><form id="guideForm"><h2 id="gt">카테고리 기준 고치기</h2><div id="guideFields"></div>
-  <div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn main">저장</button></div></form></dialog>
 
 <dialog id="askDlg" aria-labelledby="askT"><div class="body"><h2 id="askT"></h2><div id="askB"></div>
   <div class="row end"><button class="btn" data-close id="askNo">취소</button><button class="btn main" id="askYes"></button></div></div></dialog>
@@ -747,9 +725,6 @@ function renderTop(){
   $('#stats').innerHTML=[['등록 상품',db.items.length],['발행 완료',c('pub')],['남은 작업',db.items.length-c('pub')]].map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('');
   $('#dupBox').hidden=!d;$('#dupBox').innerHTML=d?`<button class="btn" data-act="showdup">중복 주의 ${d}개 보기</button>`:'';
 }
-function renderGuide(){
-  $('#guideCards').innerHTML=Object.entries(CATS).map(([k,c])=>`<div><span class="tag ${c.c}">${c.n}</span><p class="price">${esc(db.guide[k].price)}</p><p>${esc(db.guide[k].point)}</p></div>`).join('');
-}
 function renderList(){
   const q=normName($('#q').value),fc=$('#fc').value,fs=$('#fs').value;
   const ex=db.items.filter(p=>isSample(p.link)).length;
@@ -872,7 +847,7 @@ function renderState(){
   $('#dPub').innerHTML=p.pub?'<button class="btn" data-act="unpub">대기로 되돌리기</button>':'<button class="btn ok" data-act="pub">발행됨으로 바꾸기</button>';
 }
 const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+3+'px'};
-function render(){renderTop();renderGuide();renderList();renderDetail()}
+function render(){renderTop();renderList();renderDetail()}
 function touch(){save();renderTop();renderList();renderState()}
 
 /* ---------- 알림·확인창·복사 ---------- */
@@ -980,10 +955,6 @@ const ACT={
     ask('맞춤 문구를 다시 만들까요?',`<p>직접 고친 ${mine.length}칸도 새 문구로 바뀝니다.</p>`,'다시 만들기',go);
   },
   putdisc(b){const p=cur(),k=b.dataset.key;p.edits[editKey(p,k)]=DISC+'\n\n'+text(p,k);save();renderPanel();$('#f_'+k)?.focus()},
-  guide(){
-    $('#guideFields').innerHTML=Object.entries(CATS).map(([k,c])=>`<div class="f"><span class="tag ${c.c}">${c.n}</span><label for="gp_${k}" style="margin-top:6px">주력 가격대</label><input class="in" id="gp_${k}" maxlength="60" value="${esc(db.guide[k].price)}"><label for="gt_${k}" style="margin-top:6px">소싱 포인트</label><textarea class="in" id="gt_${k}" maxlength="200">${esc(db.guide[k].point)}</textarea></div>`).join('');
-    $('#guideDlg').showModal();
-  },
   logout(){
     ask('로그아웃할까요?',`<p>이 기기에 남은 기록을 지웁니다. 서버에 저장된 내용은 그대로 있고, 비밀번호를 넣으면 다시 볼 수 있어요.</p>`,'로그아웃',async()=>{
       await push();if(changes()||pushing)return toast('아직 저장하지 못한 내용이 있어요. 저장된 뒤 다시 해 주세요.');
@@ -1020,7 +991,7 @@ const ACT={
     a.download=`5채널대시보드_백업_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   },
   import:()=>$('#file').click(),
-  reset(){ask('처음 상태로 되돌릴까요?',`<p>상품 ${db.items.length}개와 체크 기록, 고친 기준이 모두 지워지고 빈 상태가 됩니다. 넣어 둔 영상과 사진도 사라져요. 필요하면 먼저 백업 파일을 저장해 주세요.</p>`,'초기화',()=>{db=fresh();sel=null;clearFilters();save();render();toast('빈 상태로 되돌렸어요.')})}
+  reset(){ask('처음 상태로 되돌릴까요?',`<p>상품 ${db.items.length}개와 체크 기록이 모두 지워지고 빈 상태가 됩니다. 넣어 둔 영상과 사진도 사라져요. 필요하면 먼저 백업 파일을 저장해 주세요.</p>`,'초기화',()=>{db=fresh();sel=null;clearFilters();save();render();toast('빈 상태로 되돌렸어요.')})}
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -1048,7 +1019,6 @@ document.addEventListener('keydown',e=>{
   if(!e.target.matches?.('.tab')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const i=CH.findIndex(c=>c.id===tab);tab=CH[(i+(e.key==='ArrowRight'?1:4))%5].id;renderPanel();$('#t_'+tab).focus();e.preventDefault();
 });
-$('#guideForm').addEventListener('submit',e=>{e.preventDefault();for(const k in CATS)db.guide[k]={price:$('#gp_'+k).value.trim()||CATS[k].price,point:$('#gt_'+k).value.trim()||CATS[k].point};save();renderGuide();$('#guideDlg').close();toast('기준을 저장했어요.')});
 $('#file').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const n=clean(JSON.parse(await f.text()));
@@ -1074,7 +1044,6 @@ addEventListener('beforeunload',e=>{if(ups.some(u=>!u.err)||(!LOCAL&&changes()))
 
 const opts=Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
 $('#iCat').innerHTML=opts;$('#fc').innerHTML='<option value="">모든 카테고리</option>'+opts;
-$('#guide').open=innerWidth>820;
 if(LOCAL){$('#gate').hidden=true;db=load()||fresh();sel=db.items.at(-1)?.id||null;syncMsg('기록은 이 브라우저에만 저장됩니다.');save();render()}else gate();
 document.fonts?.ready.then(()=>document.querySelectorAll('#panel textarea').forEach(fit));
 </script>
