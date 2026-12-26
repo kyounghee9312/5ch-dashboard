@@ -100,7 +100,6 @@ h2{font-size:21px;letter-spacing:-.01em}
 .detail h2.name{font-size:25px;line-height:1.35;margin:8px 0 4px}
 .detail h3{font-size:19px;margin-bottom:4px;letter-spacing:-.01em}
 .hint{color:var(--sub);font-size:15.5px}
-.link{word-break:break-all;font-size:16px}
 .acts{margin-top:14px}
 .back{display:none}
 .note{border-radius:12px;padding:12px 16px;margin-top:12px;font-size:16px}
@@ -138,6 +137,12 @@ h2{font-size:21px;letter-spacing:-.01em}
 .fitbar .btn{padding:6px 14px}
 .fit{display:inline-block;font-family:"Jua",sans-serif;font-size:14px;line-height:1.4;padding:3px 10px;border-radius:99px;background:#F3ECE2;color:#5E5146}
 .fit.photo{background:#FDDBE3;color:#93344F}.fit.video{background:#D6F2EA;color:#17685A}.fit.key{background:#FFE7BF;color:#804A00}
+.fit.conv{background:#B9F1DB;color:#0E5A41}
+.convrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn.conv{height:44px;padding:0 18px;background:#FDE0DA;border-color:#EBA594;color:var(--accent-ink)}
+.btn.conv:hover{background:#FBD0C7}
+.btn.conv:disabled{opacity:.65;cursor:default}
+.dlink{margin:12px 0}
 .keep{font-size:15px;color:var(--sub);margin-top:4px}
 
 .cut{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 16px;padding:14px 0;border-top:1px solid var(--line)}
@@ -288,7 +293,7 @@ textarea.in{resize:vertical;min-height:84px;display:block}
     <div class="f"><label for="iCat">카테고리</label><select class="in" id="iCat"></select></div>
     <div class="f"><label for="iPrice">가격(원)</label><input class="in" id="iPrice" inputmode="numeric" autocomplete="off" placeholder="예: 12,900"><span class="e" id="ePrice" hidden></span></div>
   </div>
-  <div class="f"><label for="iLink">제휴 링크 (쿠팡 파트너스)</label><input class="in" id="iLink" inputmode="url" autocomplete="off" placeholder="https://link.coupang.com/a/…"><span class="e" id="eLink" hidden></span><span class="hint">아직 없으면 비워 두고 나중에 넣어도 됩니다.</span></div>
+  <div class="f"><label for="iLink">제휴 링크 (쿠팡 파트너스)</label><input class="in" id="iLink" inputmode="url" autocomplete="off" placeholder="쿠팡 상품 주소 또는 제휴 링크"><div class="convrow" data-conv="iLink"></div><span class="e" id="eLink" role="alert" hidden></span><span class="hint">쿠팡 상품 주소를 넣고 버튼을 누르면 내 링크로 바뀌어요. 비워 두고 나중에 넣어도 됩니다.</span></div>
   <div class="f" id="formFiles"><label>영상·사진</label><div class="row"><button type="button" class="btn" data-act="formVideo">영상 고르기</button><button type="button" class="btn" data-act="formPhoto">사진 고르기</button></div><span class="hint">안 고르고 나중에 넣어도 됩니다.</span></div>
   <div class="f"><label for="iMemo">특징·메모</label><textarea class="in" id="iMemo" maxlength="300" placeholder="예: 칸 크기 조절, 물세척 가능"></textarea><span class="hint">쉼표나 줄바꿈으로 나눠 적으면 자막과 본문에 그대로 들어갑니다.</span></div>
   <div id="formDup" aria-live="polite"></div>
@@ -503,7 +508,7 @@ function clean(raw){
     if(x.edits&&typeof x.edits==='object')for(const k in x.edits)if(typeof x.edits[k]==='string'&&/^\w+@[0-2]$/.test(k))edits[k]=x.edits[k].slice(0,3000);
     // 예전에는 본문과 해시태그가 한 칸이었습니다. 직접 고친 글이 있으면 두 칸으로 나눕니다.
     for(const k in edits){const t=k.replace('cap_','tag_'),m=k.startsWith('cap_')&&!(t in edits)&&edits[k].match(/^([\s\S]*?)\n+(#\S+(?:[ \t]+#\S+)*)\s*$/);if(m){edits[k]=m[1];edits[t]=m[2]}}
-    return {id,name:str(x.name,60).trim(),cat:Object.hasOwn(CATS,x.cat)?x.cat:'home',price:Number.isFinite(x.price)&&x.price>=0?Math.round(x.price):0,link:str(x.link,600).trim(),memo:str(x.memo,300),hook:[0,1,2].includes(x.hook)?x.hook:0,ver:x.ver===1?1:0,pub:x.pub===true,pubAt:Number.isFinite(x.pubAt)?x.pubAt:0,dupOk:x.dupOk===true,checks,edits,at:Number.isFinite(x.at)?x.at:0};
+    return {id,name:str(x.name,60).trim(),cat:Object.hasOwn(CATS,x.cat)?x.cat:'home',price:Number.isFinite(x.price)&&x.price>=0?Math.round(x.price):0,link:str(x.link,600).trim(),memo:str(x.memo,300),hook:[0,1,2].includes(x.hook)?x.hook:0,ver:x.ver===1?1:0,pub:x.pub===true,pubAt:Number.isFinite(x.pubAt)?x.pubAt:0,dupOk:x.dupOk===true,checks,edits,at:Number.isFinite(x.at)?x.at:0,...(/^\d+$/.test(x.pid)?{pid:String(x.pid)}:{})};
   });
   if(raw.items.length&&!items.length)throw Error('형식');
   const guide={};
@@ -583,7 +588,7 @@ async function pull(){
   if(LOCAL||!base||!$('#gate').hidden)return;
   if(pushing||changes())return push();
   try{
-    const st=await api('/state');if(pushing||changes()||document.querySelector('dialog[open]'))return;
+    const st=await api('/state');if(pushing||changes()||linkDirty()||document.querySelector('dialog[open]'))return;
     const was=JSON.stringify([db,media]);merge(st);store.set(KEY,JSON.stringify(db));
     if(JSON.stringify([db,media])!==was){if(!cur())sel=db.items.at(-1)?.id||null;render()}
   }catch(e){if(e.status===401)gate()}
@@ -718,6 +723,9 @@ function linkKey(s){
     return u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'')+(u.hostname==='link.coupang.com'?'':u.search);
   }catch(e){return s}
 }
+// 변환한 짧은 링크로는 같은 상품인지 알 수 없어서, 바꾸기 전 주소의 상품 번호(pid)로 비교합니다.
+const itemKey=p=>p.pid?'pid:'+p.pid:linkKey(p.link);
+const pidOf=url=>linkKey(url).match(/^pid:(\d+)$/)?.[1]||'';
 function similar(a,b){
   if(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a)))return true;
   const g=s=>Array.from({length:Math.max(0,s.length-1)},(_,i)=>s.slice(i,i+2)),x=g(a),y=g(b);
@@ -726,9 +734,9 @@ function similar(a,b){
   return 2*n/(x.length+y.length)>=.65;
 }
 function matches(p,pool){
-  const n=normName(p.name),l=linkKey(p.link);
+  const n=normName(p.name),l=itemKey(p);
   return pool.map(o=>{const on=normName(o.name);
-    const why=l&&l===linkKey(o.link)?'링크가 같아요':n&&n===on?'상품명이 같아요':n&&similar(n,on)?'상품명이 비슷해요':'';
+    const why=l&&l===itemKey(o)?'링크가 같아요':n&&n===on?'상품명이 같아요':n&&similar(n,on)?'상품명이 비슷해요':'';
     return why&&{o,why}}).filter(Boolean);
 }
 const dups=p=>matches(p,db.items.slice(0,db.items.indexOf(p)));   // 먼저 등록한 상품과 비교
@@ -847,7 +855,8 @@ function renderDetail(){
     <div class="row" style="gap:6px"><span id="dTags" class="row" style="gap:6px"></span></div>
     <h2 class="name">${esc(p.name)}</h2>
     <p>${p.price?won(p.price):'가격 없음'}${feats(p).length?' · '+esc(feats(p).join(', ')):''}</p>
-    <p class="link hint">${p.link?esc(p.link)+(isSample(p.link)?' (예시 링크)':''):'파트너스 링크 없음'}</p>
+    <div class="f dlink"><label for="dLink">파트너스 링크</label><input class="in" id="dLink" inputmode="url" autocomplete="off" maxlength="600" placeholder="쿠팡 상품 주소 또는 제휴 링크" value="${esc(p.link)}">
+      <div class="convrow" data-conv="dLink"></div><span class="e" id="eDLink" role="alert" hidden></span></div>
     <div id="dDup"></div>
     <div class="row acts"><span id="dPub"></span><button class="btn" data-act="edit">상품 고치기</button><button class="btn text" data-act="del">삭제</button></div>
   </section>
@@ -857,7 +866,7 @@ function renderDetail(){
   <section><h3>3. 채널별 문구 복사하기</h3><p class="hint">칸 안에서 바로 고칠 수 있고, 고친 내용은 저장됩니다.</p>
     <div class="tabs" role="tablist" aria-label="채널"></div><div id="panel" role="tabpanel"></div></section>`;
   $('.tabs').innerHTML=CH.map(c=>`<button class="tab" role="tab" id="t_${c.id}" data-tab="${c.id}" aria-controls="panel"></button>`).join('');
-  renderHooks();renderPanel();renderState();renderMedia();
+  renderHooks();renderPanel();renderState();renderMedia();paintConv();
 }
 const fitKey=p=>p.id+basis(p,'reels')+basis(p,'threads');
 let shownFit='';
@@ -914,6 +923,48 @@ async function copy(txt,btn){
   toast('복사했어요. 붙여 넣기만 하면 됩니다.');
 }
 
+/* ---------- 내 제휴 링크로 바꾸기 ---------- */
+let converting='',formPid='';const made=new Set();   // made: 이번에 변환한 링크
+const partner=l=>/^https:/.test(l)&&!linkIssue(l)&&!notPartner(l)&&!isSample(l);
+const linkDirty=()=>{const i=$('#dLink');return !!i&&i.value.trim()!==(cur()?.link||'')};
+const linkErr=(id,m)=>{const e=$(id==='iLink'?'#eLink':'#eDLink');if(e){e.textContent=m;e.hidden=!m}};
+function paintConv(){
+  document.querySelectorAll('[data-conv]').forEach(el=>{
+    const id=el.dataset.conv,l=$('#'+id).value.trim(),b=made.has(l)?'변환됨 ✓':partner(l)?'제휴 링크 ✓':'';
+    if(!LOCAL&&!el.firstChild)el.innerHTML=`<button type="button" class="btn conv" data-act="conv" data-id="${id}"></button><span class="fit conv" role="status"></span>`;
+    if(LOCAL)return;
+    const [btn,tag]=el.children;btn.disabled=!!converting;btn.textContent=converting===id?'변환 중...':'내 링크로 자동 변환';
+    tag.textContent=b;tag.hidden=!b;
+  });
+  $('#formOk').disabled=converting==='iLink';
+}
+// 링크를 바꾸면 직접 고친 문구 안의 링크도 새 링크로 바꿉니다. 나머지 글은 그대로 둡니다.
+function setLink(p,link,pid=''){
+  if(p.link===link)return;
+  const was=p.link||NO_LINK;p.link=link;if(pid)p.pid=pid;else delete p.pid;
+  for(const k in p.edits)p.edits[k]=p.edits[k].split(was).join(link||NO_LINK);
+}
+async function convert(id){
+  if(converting)return;
+  const inp=$('#'+id),raw=inp.value,url=raw.match(/https?:\/\/\S+/)?.[0]||raw.trim(),form=id==='iLink',target=form?editing:cur(),before=target?.link;
+  if(!url){linkErr(id,'쿠팡 상품 주소를 먼저 넣어 주세요.');inp.focus();return}
+  linkErr(id,'');converting=id;inp.readOnly=true;paintConv();
+  let r=null,err='';
+  try{r=await post('/coupang/deeplink',{url})}
+  catch(e){if(e.status===401)gate();else err=/[가-힣]/.test(e.message)?e.message:'연결하지 못했어요. 잠시 뒤 다시 해 주세요.'}
+  converting='';inp.readOnly=false;
+  // 기다리는 동안 창을 닫았거나 다른 상품으로 옮겼으면 그 화면은 건드리지 않습니다.
+  const here=form?$('#formDlg').open&&editing===target&&inp.value===raw:inp.isConnected;
+  if(r){
+    const link=r.shortenUrl,pid=r.alreadyConverted?'':pidOf(url),p=target&&db.items.find(x=>x.id===target.id);
+    if(!r.alreadyConverted)made.add(link);
+    if(p&&p.link===before&&(here||!form)){setLink(p,link,pid);save();render()}
+    if(here&&form){inp.value=link;formPid=pid;formDup()}
+    if(!form)toast(r.alreadyConverted?'이미 제휴 링크예요.':'내 링크로 바꾸고 저장했어요.');
+  }else if(here)linkErr(id,err);
+  paintConv();
+}
+
 /* ---------- 등록 폼 ---------- */
 let editing=null,newFiles={video:[],photo:[]};
 function formFiles(){
@@ -924,17 +975,17 @@ const priceVal=()=>{const s=$('#iPrice').value.replace(/[,\s원]/g,'');return s=
 function openForm(p){
   editing=p||null;$('#formTitle').textContent=p?'상품 고치기':'새 상품 등록';$('#formFiles').hidden=LOCAL||!!p;newFiles={video:[],photo:[]};formFiles();
   $('#iName').value=p?.name||'';$('#iCat').value=p?.cat||'home';$('#iPrice').value=p?.price?p.price.toLocaleString('ko-KR'):'';
-  $('#iLink').value=p?.link||'';$('#iMemo').value=p?.memo||'';
-  ['eName','ePrice','eLink'].forEach(i=>$('#'+i).hidden=true);formDup();$('#formDlg').showModal();$('#iName').focus();
+  $('#iLink').value=p?.link||'';formPid=p?.pid||'';$('#iMemo').value=p?.memo||'';
+  ['eName','ePrice','eLink'].forEach(i=>$('#'+i).hidden=true);formDup();paintConv();$('#formDlg').showModal();$('#iName').focus();
 }
 function formDup(){
-  const v={name:$('#iName').value,link:$('#iLink').value.trim()};
+  const v={name:$('#iName').value,link:$('#iLink').value.trim(),pid:formPid};
   const m=matches(v,editing?db.items.slice(0,db.items.indexOf(editing)):db.items);
   let h=m.length?`<div class="note warn"><b>이미 있는 상품과 겹쳐요</b><ul>${m.slice(0,4).map(({o,why})=>`<li><b>${esc(o.name)}</b> (${ST[status(o)]}): ${why}</li>`).join('')}</ul>${editing?'':'그대로 등록하면 ‘중복 주의’로 표시됩니다.'}</div>`:'';
-  if(v.link&&!linkIssue(v.link)&&notPartner(v.link))h+='<div class="note warn">쿠팡 파트너스 링크(link.coupang.com)가 아니에요. 이대로 올리면 수수료가 잡히지 않을 수 있어요.</div>';
+  if(v.link&&!linkIssue(v.link)&&notPartner(v.link))h+='<div class="note warn">쿠팡 파트너스 링크(link.coupang.com)가 아니에요. 이대로 올리면 수수료가 잡히지 않을 수 있어요.'+(LOCAL?'':' ‘내 링크로 자동 변환’을 눌러 주세요.')+'</div>';
   $('#formDup').innerHTML=h;$('#formOk').textContent=editing?'저장':m.length?'그래도 등록':'등록';
 }
-$('#form').addEventListener('input',e=>{const x={iName:'eName',iPrice:'ePrice',iLink:'eLink'}[e.target.id];if(x)$('#'+x).hidden=true;formDup()});
+$('#form').addEventListener('input',e=>{const x={iName:'eName',iPrice:'ePrice',iLink:'eLink'}[e.target.id];if(x)$('#'+x).hidden=true;if(e.target.id==='iLink'){formPid='';paintConv()}formDup()});
 $('#form').addEventListener('submit',e=>{
   e.preventDefault();
   const v={name:$('#iName').value.trim(),cat:$('#iCat').value,price:priceVal(),link:$('#iLink').value.trim(),memo:$('#iMemo').value.trim()};
@@ -942,14 +993,12 @@ $('#form').addEventListener('submit',e=>{
   err.forEach(([i,,m])=>{$('#'+i).textContent=m;$('#'+i).hidden=!m});
   const first=err.find(x=>x[2]);if(first)return $('#'+first[1]).focus();
   if(editing){
-    const p=editing,changed=['name','cat','link','memo'].some(k=>p[k]!==v[k]),had=Object.keys(p.edits).length,was=p.link||NO_LINK;
+    const p=editing,changed=['name','cat','link','memo'].some(k=>p[k]!==v[k]),had=Object.keys(p.edits).length;
     if(p.name!==v.name||p.link!==v.link)p.dupOk=false;
-    Object.assign(p,v);
-    // 직접 고친 문구는 두고, 그 안의 링크만 새 링크로 바꿉니다.
-    if(was!==(p.link||NO_LINK))for(const k in p.edits)p.edits[k]=p.edits[k].split(was).join(p.link||NO_LINK);
+    setLink(p,v.link,formPid);Object.assign(p,v);
     toast(changed&&had?'저장했어요. 직접 고친 문구는 그대로 뒀어요.':'저장했어요.');
   }else{
-    const p=clean({items:[{...v,at:Date.now()}]}).items[0];db.items.push(p);sel=p.id;tab='reels';clearFilters();$('#tryName').value='';
+    const p=clean({items:[{...v,pid:formPid,at:Date.now()}]}).items[0];db.items.push(p);sel=p.id;tab='reels';clearFilters();$('#tryName').value='';
     toast(status(p)==='dup'?'등록했어요. 중복 주의 상태입니다.':'등록했어요. 영상과 사진을 넣어 주세요.');
   }
   const id=sel,add=editing?{video:[],photo:[]}:newFiles;
@@ -967,6 +1016,7 @@ const ACT={
   add:()=>openForm(),
   tryadd(){const n=$('#tryName').value.trim();openForm();if(n){$('#iName').value=n;$('#iCat').value=guessCat(n);formDup();$('#iPrice').focus()}},
   edit:()=>openForm(cur()),
+  conv:b=>convert(b.dataset.id),
   clearf(){clearFilters();renderList()},
   top:()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}),
   showdup(){clearFilters();$('#fs').value='dup';renderList();ACT.back()},
@@ -1048,12 +1098,19 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target,k=t.dataset?.field;
+  if(t.id==='dLink'){linkErr('dLink','');paintConv()}
   if(k){const p=cur(),dr=draft(p)[k];if(t.value===dr)delete p.edits[editKey(p,k)];else p.edits[editKey(p,k)]=t.value;
     $('#keep').textContent=keepText(p);
     fit(t);t.classList.toggle('err',!!problem(p,k));document.querySelector(`[data-meta="${k}"]`).innerHTML=meta(p,k);save()}
 });
 document.addEventListener('change',e=>{
   const t=e.target,p=cur();
+  if(t.id==='dLink'){
+    const v=t.value.trim(),bad=linkIssue(v);if(bad)return linkErr('dLink',bad);
+    if(v===p.link)return;
+    p.dupOk=false;setLink(p,v);save();renderList();renderPanel();renderState();
+    if(v&&notPartner(v))linkErr('dLink','아직 내 제휴 링크가 아니에요.'+(LOCAL?'':' ‘내 링크로 자동 변환’을 눌러 주세요.'));
+  }
   if(t.dataset.done){
     (p.checks[t.dataset.done]??={}).done=t.checked;save();renderPanel();renderList();$('.chk input').focus();
     if(t.checked&&doneN(p)===5&&!p.pub)toast('5채널을 모두 올렸어요.','발행됨으로 바꾸기',ACT.pub);
