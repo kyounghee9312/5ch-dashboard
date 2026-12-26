@@ -130,7 +130,12 @@ h2{font-size:21px;letter-spacing:-.01em}
 .cuts{margin-top:20px;border:1px solid var(--line);border-radius:14px}
 .cuts>summary{padding:12px 16px;cursor:pointer}
 .cuts>div{padding:0 16px 14px}
-.btn.done,.btn.done:hover{background:var(--green);border-color:var(--green);color:#fff}
+.btn.done,.btn.done:hover{background:#B9F1DB;border-color:#6FD0AE;color:#0E5A41}
+.fitbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fitbar .btn{padding:6px 14px}
+.fit{display:inline-block;font-family:"Jua",sans-serif;font-size:14px;line-height:1.4;padding:3px 10px;border-radius:99px;background:#F3ECE2;color:#5E5146}
+.fit.photo{background:#FDDBE3;color:#93344F}.fit.video{background:#D6F2EA;color:#17685A}.fit.key{background:#FFE7BF;color:#804A00}
+.keep{font-size:15px;color:var(--sub);margin-top:4px}
 
 .cut{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 16px;padding:14px 0;border-top:1px solid var(--line)}
 .cut .t{font-variant-numeric:tabular-nums}
@@ -342,23 +347,134 @@ const HOOKS={
 const feats=p=>p.memo.split(/[,\n，]/).map(s=>s.trim()).filter(Boolean);
 const won=n=>n.toLocaleString('ko-KR')+'원';
 const hashName=p=>p.name.replace(/[^0-9A-Za-z가-힣]/g,'');
+/* ---------- 상품명과 파일에 맞춘 문구 ---------- */
+// 상품명에서 맨 뒤에 나온 낱말이 상품의 종류입니다. '주방 세제'는 세제(청소), '컵 선반'은 선반(정리)으로 봅니다.
+const TOPIC_WORDS=[
+  ['light',/무드등|수면등|취침등|독서등|간접등|조명|램프|전구|스탠드/g],
+  ['tidy',/정리|수납|선반|바구니|박스(?!티)|트레이(?!닝|너)|보관함/g],
+  ['clean',/청소|세제|걸레(?!받이)|브러시|브러쉬|탈취|곰팡이/g],
+  ['kitchen',/커피\s*(?:머신|메이커|포트|잔|컵|그라인더|드리퍼|필터)|주방|냄비|프라이팬|후라이팬|그릇|접시|텀블러|머그|도마|컵(?!라면|밥|과일|케이크|홀더|누들)|보관(?!함)|용기|(?:반찬|간식)\s*통/g],
+  ['food',/먹거리|간식|음식(?!물)|커피(?!색)|반찬|밀키트|간편식|라면|과자|견과|(?:녹|홍|보리|옥수수|메밀|둥굴레|허브|유자|생강|대추|전통|꽃|잎|밀크)차|(?:^|\s)차(?=\s|$|세트|티백)/g]
+];
+// 낱말은 들어 있지만 다른 물건인 경우
+const NOT_TOPIC=[
+  ['light',/(?:폰|노트북|태블릿|패드|모니터|마이크|옷|행거|선풍기|다리미|에어컨|화분|책)[^,]*스탠드|스탠드[^,]*(?:선풍기|행거|옷걸이|에어컨|청소기|거치대)/],
+  ['clean',/(?:헤어|메이크업|화장|파운데이션|블러셔|네일|칫솔)[^,]*(?:브러시|브러쉬)/],
+  ['food',/강아지|고양이|반려|애견|애묘/],
+  ['kitchen',/생리컵|월드컵|부항컵/]
+];
+function topicOf(p){
+  let best=null,end=-1;
+  for(const [id,re] of TOPIC_WORDS){
+    if(NOT_TOPIC.some(([t,x])=>t===id&&x.test(p.name)))continue;
+    for(const m of p.name.matchAll(re)){const e=m.index+m[0].length;if(e>end){end=e;best=id}}
+  }
+  return best;
+}
+const TOPICS={
+  light:{n:'조명',tags:['무드등','홈인테리어','조명추천','방꾸미기'],
+    photo:['은은한 빛이 공간을 어떻게 바꾸는지 사진으로 보세요','은은한 빛이 공간을 어떻게 바꾸는지 사진으로 봐.'],
+    video:['불을 켜기 전과 켠 뒤가 어떻게 다른지 보세요','불을 켜기 전과 켠 뒤가 어떻게 다른지 봐.']},
+  tidy:{n:'정리·수납',tags:['정리수납','수납템','집정리'],
+    photo:['무엇이 어디에 들어가는지 사진으로 한눈에 보세요','무엇이 어디에 들어가는지 사진으로 한눈에 보여.'],
+    video:['어질러진 자리가 정돈되는 과정을 보세요','어질러진 자리가 정돈되는 과정을 봐.']},
+  clean:{n:'청소',tags:['청소템','살림꿀팁','청소용품'],
+    photo:['구석까지 깔끔해진 모습을 사진으로 확인해 보세요','구석까지 깔끔해진 모습을 사진으로 확인해 봐.'],
+    video:['닦기 전과 닦은 뒤가 얼마나 다른지 보세요','닦기 전과 닦은 뒤가 얼마나 다른지 봐.']},
+  kitchen:{n:'주방',tags:['주방템','살림템','홈카페'],
+    photo:['식탁에 올렸을 때 느낌과 크기를 사진으로 보세요','식탁에 올렸을 때 느낌과 크기를 사진으로 봐.'],
+    video:['요리할 때 얼마나 편하게 쓰는지 보세요','요리할 때 얼마나 편하게 쓰는지 봐.']},
+  food:{n:'먹거리',tags:['먹거리템','간식추천','오늘뭐먹지'],
+    photo:['담긴 모습과 양을 사진으로 확인해 보세요','담긴 모습과 양을 사진으로 확인해 봐.'],
+    video:['꺼내서 먹기까지 얼마나 간편한지 보세요','꺼내서 먹기까지 얼마나 간편한지 봐.']}
+};
+const ANY={photo:['크기와 디테일을 사진으로 확인해 보세요','크기와 디테일을 사진으로 확인해 봐.'],video:['실제로 쓰는 장면과 움직임을 보세요','실제로 쓰는 장면과 움직임을 봐.']};
+// 낱말이 맞았을 때 쓰는 기본 훅. 정리·청소·먹거리는 카테고리 훅을 그대로 씁니다. 모양은 HOOKS와 같습니다.
+const TOPIC_HOOKS={
+  tidy:HOOKS.home,clean:HOOKS.clean,food:HOOKS.food,
+  light:[
+    ['공감형',()=>'불 하나 바꿨을 뿐인데 방 분위기가 달라지죠?','천장 등만 켜면 방이 밋밋해 보여요',
+      ()=>'불 하나 바꿨을 뿐인데 방 분위기가 달라지지?','천장 등만 켜면 방이 밋밋해 보여.'],
+    ['질문형',()=>'자기 전에는 은은한 빛만 켜 두고 싶지 않나요?','밝은 불빛 아래에서는 편하게 쉬기 어려워요',
+      ()=>'자기 전에는 은은한 빛만 켜 두고 싶지 않아?','밝은 불빛 아래에서는 편하게 쉬기 어려워.'],
+    ['상품형',p=>`밤에 켜두기 딱 좋은 ${p.name}`,'빛의 색과 밝기에 따라 방 느낌이 달라져요',
+      p=>`밤에 켜두기 딱 좋은 ${p.name}`,'빛의 색과 밝기에 따라 방 느낌이 달라져.']],
+  kitchen:[
+    ['공감형',()=>'요리보다 준비가 더 번거로운 날 있죠?','손에 안 맞는 도구는 꺼내기부터 망설여져요',
+      ()=>'요리보다 준비가 더 번거로운 날 있지?','손에 안 맞는 도구는 꺼내기부터 망설여져.'],
+    ['질문형',()=>'매일 쓰는 주방 도구, 편하게 쓰고 있나요?','조금만 불편해도 쓸 때마다 신경 쓰여요',
+      ()=>'매일 쓰는 주방 도구, 편하게 쓰고 있어?','조금만 불편해도 쓸 때마다 신경 쓰여.'],
+    ['상품형',p=>`식탁 분위기 바꿀 때 볼 것, ${p.name}`,'비슷한 제품이 많아 고르기부터 어려워요',
+      p=>`식탁 분위기 바꿀 때 볼 것, ${p.name}`,'비슷한 제품이 많아서 고르기부터 어려워.']]
+};
+// ‘맞춤 문구 다시 만들기’를 누르면 번갈아 나오는 둘째 훅: [존댓말, 반말]
+const SECOND={
+  light:[['밤에 켜두기 딱 좋은 조명, 여기 있어요.','밤에 켜두기 딱 좋은 조명, 여기 있어.'],['우리 집 밤 분위기, 조금 바꿔 볼까요?','우리 집 밤 분위기, 조금 바꿔 볼까?'],'방 분위기 바꿀 때 볼 것, {n}'],
+  tidy:[['치워도 치워도 자리가 모자라죠?','치워도 치워도 자리가 모자라지?'],['자주 쓰는 물건, 바로 꺼낼 수 있나요?','자주 쓰는 물건, 바로 꺼낼 수 있어?'],'좁은 자리 깔끔하게 쓰는 방법, {n}'],
+  clean:[['귀찮은 청소, 빨리 끝내고 싶죠?','귀찮은 청소, 빨리 끝내고 싶지?'],['청소 시간, 조금만 줄여 볼까요?','청소 시간, 조금만 줄여 볼까?'],'귀찮은 청소 줄일 때 볼 것, {n}'],
+  kitchen:[['주방에 서면 손이 자주 가는 게 따로 있죠?','주방에 서면 손이 자주 가는 게 따로 있지?'],['식탁 분위기, 조금 바꿔 볼까요?','식탁 분위기, 조금 바꿔 볼까?'],'주방에서 편하게 쓰는 {n}'],
+  food:[['출출한데 차리기는 귀찮을 때 있죠?','출출한데 차리기는 귀찮을 때 있지?'],['입이 심심할 때 뭐 찾으세요?','입이 심심할 때 뭐 찾아?'],'출출할 때 꺼내기 좋은 {n}'],
+  high:[['큰맘 먹고 사는 가전, 고르기 어렵죠?','큰맘 먹고 사는 가전, 고르기 어렵지?'],['가전 고를 때 뭐부터 보세요?','가전 고를 때 뭐부터 봐?'],'{n} 고를 때 확인할 것']
+};
+// 파일을 넣었을 때 쓰는 훅. 먹거리는 말이 어색해지지 않게 따로 둡니다.
+const FILE_HOOKS={
+  photo:{
+    any:[[['사진만 봐도 분위기 확 달라지죠?','사진만 봐도 분위기 확 달라지지?'],['이 사진 보니까 바로 쓰고 싶지 않나요?','이 사진 보니까 바로 쓰고 싶지 않아?'],'사진으로 바로 보는 {n} 포인트'],
+      [['실제 느낌 그대로 담아봤어요.','실제 느낌 그대로 담아봤어.'],['집에 두면 어떤 느낌일지 궁금하죠?','집에 두면 어떤 느낌일지 궁금하지?'],'{n}, 사진으로 꼼꼼히 보기']],
+    clean:[[['사진만 봐도 깔끔함이 확 느껴지죠?','사진만 봐도 깔끔함이 확 느껴지지?'],['이 사진 보니까 바로 쓰고 싶지 않나요?','이 사진 보니까 바로 쓰고 싶지 않아?'],'사진으로 바로 보는 {n} 포인트'],
+      [['실제 느낌 그대로 담아봤어요.','실제 느낌 그대로 담아봤어.'],['우리 집에 쓰면 어떨지 궁금하죠?','우리 집에 쓰면 어떨지 궁금하지?'],'{n}, 사진으로 꼼꼼히 보기']],
+    food:[[['사진만 봐도 맛있어 보이죠?','사진만 봐도 맛있어 보이지?'],['이 사진 보니까 바로 먹고 싶지 않나요?','이 사진 보니까 바로 먹고 싶지 않아?'],'사진으로 바로 보는 {n} 포인트'],
+      [['실제 모습 그대로 담아봤어요.','실제 모습 그대로 담아봤어.'],['식탁에 올리면 어떨지 궁금하죠?','식탁에 올리면 어떨지 궁금하지?'],'{n}, 사진으로 꼼꼼히 보기']]
+  },
+  video:{
+    any:[[['사진보다 영상으로 보면 바로 알아요!','사진보다 영상으로 보면 바로 알아!'],['영상 끝까지 보면 왜 찾는지 알걸요?','영상 끝까지 보면 왜 찾는지 알걸?'],'3초 영상으로 확인하는 {n}'],
+      [['실제로 쓰는 모습 보니까 확실히 다르죠?','실제로 쓰는 모습 보니까 확실히 다르지?'],['이렇게 편한데 아직 안 써보셨나요?','이렇게 편한데 아직 안 써봤어?'],'{n}, 영상으로 바로 확인하기']],
+    food:[[['사진보다 영상으로 보면 바로 알아요!','사진보다 영상으로 보면 바로 알아!'],['영상 끝까지 보면 왜 찾는지 알걸요?','영상 끝까지 보면 왜 찾는지 알걸?'],'3초 영상으로 확인하는 {n}'],
+      [['영상으로 보니까 더 맛있어 보이죠?','영상으로 보니까 더 맛있어 보이지?'],['이렇게 간편한데 아직 안 드셔보셨나요?','이렇게 간편한데 아직 안 먹어봤어?'],'{n}, 영상으로 바로 확인하기']]
+  }
+};
+const VIDEO_TAG={reels:'영상후기',shorts:'리뷰영상',tiktok:'추천템',clip:'영상후기'};
+// 영상 채널은 영상을, 스레드는 사진을 먼저 봅니다. 하나만 있으면 다섯 채널이 모두 그 기준을 따릅니다.
+function basis(p,ch){
+  const has=k=>media.some(m=>m.item===p.id&&m.kind===k),order=ch==='threads'?['photo','video']:['video','photo'];
+  return order.find(has)||'base';
+}
+// 훅 한 개: {n 종류, hook, line 둘째 줄}. casual이면 반말
+function hookOf(p,i,mode,casual){
+  const t=topicOf(p),h=(TOPIC_HOOKS[t]||HOOKS[p.cat])[i],c=casual?1:0,pick=x=>typeof x==='string'?x.replace('{n}',()=>p.name):x[c];
+  if(mode!=='base'){
+    const set=FILE_HOOKS[mode][t||(p.cat==='food'||p.cat==='clean'?p.cat:'')]||FILE_HOOKS[mode].any;
+    return {n:h[0],hook:pick(set[p.ver?1:0][i]),line:(TOPICS[t]||ANY)[mode][c]};
+  }
+  return {n:h[0],hook:p.ver?pick(SECOND[t||(p.cat==='home'?'tidy':p.cat)][i]):h[casual?3:1](p),line:h[casual?4:2]};
+}
+function tagsOf(p,c,mode){
+  const t=TOPICS[topicOf(p)],name=hashName(p),extra=c.id==='reels'&&(t||p.cat!=='home')?['릴스추천']:c.extra,vt=mode==='video'?[VIDEO_TAG[c.id]]:[];
+  // 다섯 개까지. 상품명과 상품에 맞는 태그를 먼저 넣고, 남는 자리에 채널 태그를 채웁니다.
+  if(!t&&mode==='base')return [name,...CATS[p.cat].tags].slice(0,5-extra.length).concat(extra);
+  // 정리용품인지 알 수 없는 살림템에는 #정리수납을 붙이지 않습니다.
+  const own=[...new Set([name,...(t?t.tags:CATS[p.cat].tags.filter(x=>x!=='정리수납'))])].filter(Boolean).slice(0,5-vt.length);
+  return [...new Set([...own,...vt,...extra])].slice(0,5);
+}
 function draft(p){
-  const h=HOOKS[p.cat][p.hook],hook=h[1](p),f=feats(p),two=f.slice(0,2).join('\n');
+  const vm=basis(p,'reels'),tm=basis(p,'threads'),fit=vm!=='base'||topicOf(p);
+  const v=hookOf(p,p.hook,vm,false),s=hookOf(p,p.hook,tm,true),hook=v.hook,f=feats(p),two=f.slice(0,2).join('\n');
   const solve=f.length?`${p.name}\n${two}`:`${p.name}\n(특징을 적으면 여기에 들어가요)`;
+  const why=f.length?tm==='photo'?`사진에서 볼 포인트는 이거야: ${f.slice(0,3).join(', ')}`:`${josa(p.name,'은','는')} 이런 점 보고 골랐어: ${f.slice(0,3).join(', ')}`:`그래서 ${josa(p.name,'을','를')} 골라 봤어.`;
   const d={
-    cut0:hook,cut1:h[2],cut2:solve,cut3:'제품 정보는 프로필 링크에서 확인하세요',
+    cut0:hook,cut1:v.line,cut2:solve,cut3:'제품 정보는 프로필 링크에서 확인하세요',
     title:`${hook} #${hashName(p)}`,
-    tbody:[h[3](p),h[4],f.length?`${josa(p.name,'은','는')} 이런 점 보고 골랐어: ${f.slice(0,3).join(', ')}`:`그래서 ${josa(p.name,'을','를')} 골라 봤어.`,'제품 링크는 첫 댓글에 남겨 둘게.'].join('\n'),
-    tcomment:`[광고] ${p.name}\n${DISC}\n\n${p.link||'(쿠팡 파트너스 링크를 먼저 넣어 주세요)'}`
+    tbody:[s.hook,s.line,why,'제품 링크는 첫 댓글에 남겨 둘게.'].join('\n'),
+    tcomment:`[광고] ${p.name}\n${DISC}\n\n${p.link||NO_LINK}`
   };
   for(const c of CH)if(c.v){
-    const base=[hashName(p),...CATS[p.cat].tags];
-    const extra=c.id==='reels'&&p.cat!=='home'?['릴스추천']:c.extra;
-    d['cap_'+c.id]=`${DISC}\n\n${hook}\n${p.name}${f.length?' · '+f.slice(0,3).join(', '):''}\n제품 정보는 프로필 링크에서 확인하세요.`;
-    d['tag_'+c.id]=[...base.slice(0,5-extra.length),...extra].map(t=>'#'+t).join(' ');
+    d['cap_'+c.id]=`${DISC}\n\n${hook}\n${fit?v.line+'\n':''}${p.name}${f.length?' · '+f.slice(0,3).join(', '):''}\n제품 정보는 프로필 링크에서 확인하세요.`;
+    d['tag_'+c.id]=tagsOf(p,c,vm).map(t=>'#'+t).join(' ');
   }
   return d;
 }
+const NO_LINK='(쿠팡 파트너스 링크를 먼저 넣어 주세요)';
+const myEdits=p=>Object.keys(p.edits).filter(k=>k.endsWith('@'+p.hook));
 const editKey=(p,k)=>k+'@'+p.hook;
 const text=(p,k)=>p.edits[editKey(p,k)]??draft(p)[k];
 
@@ -375,7 +491,7 @@ function clean(raw){
     if(x.edits&&typeof x.edits==='object')for(const k in x.edits)if(typeof x.edits[k]==='string'&&/^\w+@[0-2]$/.test(k))edits[k]=x.edits[k].slice(0,3000);
     // 예전에는 본문과 해시태그가 한 칸이었습니다. 직접 고친 글이 있으면 두 칸으로 나눕니다.
     for(const k in edits){const t=k.replace('cap_','tag_'),m=k.startsWith('cap_')&&!(t in edits)&&edits[k].match(/^([\s\S]*?)\n+(#\S+(?:[ \t]+#\S+)*)\s*$/);if(m){edits[k]=m[1];edits[t]=m[2]}}
-    return {id,name:str(x.name,60).trim(),cat:Object.hasOwn(CATS,x.cat)?x.cat:'home',price:Number.isFinite(x.price)&&x.price>=0?Math.round(x.price):0,link:str(x.link,600).trim(),memo:str(x.memo,300),hook:[0,1,2].includes(x.hook)?x.hook:0,pub:x.pub===true,pubAt:Number.isFinite(x.pubAt)?x.pubAt:0,dupOk:x.dupOk===true,checks,edits,at:Number.isFinite(x.at)?x.at:0};
+    return {id,name:str(x.name,60).trim(),cat:Object.hasOwn(CATS,x.cat)?x.cat:'home',price:Number.isFinite(x.price)&&x.price>=0?Math.round(x.price):0,link:str(x.link,600).trim(),memo:str(x.memo,300),hook:[0,1,2].includes(x.hook)?x.hook:0,ver:x.ver===1?1:0,pub:x.pub===true,pubAt:Number.isFinite(x.pubAt)?x.pubAt:0,dupOk:x.dupOk===true,checks,edits,at:Number.isFinite(x.at)?x.at:0};
   });
   if(raw.items.length&&!items.length)throw Error('형식');
   const guide={};
@@ -558,6 +674,7 @@ function mediaCard(m){
 }
 const upCard=u=>`<div class="media"><div class="pic" style="cursor:default">${u.err?'':'올리는 중'}</div><div class="nm">${esc(u.name)}</div>${u.err?`<span class="e">${u.err}</span><div class="row"><button data-act="retry" data-id="${u.id}">다시 시도</button><button data-act="cancelup" data-id="${u.id}">지우기</button></div>`:`<progress max="100" value="${u.pct}" data-up="${u.id}"></progress><span>${u.pct}%</span>`}</div>`;
 function renderMedia(){
+  syncFit();
   const p=cur(),el=$('#dMedia');if(!p||!el)return;
   if(LOCAL){el.innerHTML='<p class="hint">영상과 사진은 인터넷 주소로 연 앱에서 넣을 수 있어요.</p>';return}
   const v=mediaOf(p,'video'),ph=mediaOf(p,'photo'),uv=ups.filter(u=>u.item===p.id&&u.kind==='video'),uh=ups.filter(u=>u.item===p.id&&u.kind==='photo');
@@ -678,7 +795,7 @@ const subAll=p=>CUT.map((c,i)=>`[${c[0]} ${c[1]}]\n${text(p,'cut'+i)}`).join('\n
 let cutsOpen=innerWidth>820;
 function panel(p){
   const c=CH.find(x=>x.id===tab);
-  const on=isDone(p,c.id),bar=`<div class="chbar"><span><b>${c.n}</b><span class="st${on?' on':''}">${on?'완료':'미작성'}</span></span><label class="chk"><input type="checkbox" data-done="${c.id}" ${on?'checked':''}>발행 완료</label></div>`;
+  const on=isDone(p,c.id),bar=`<div class="chbar"><span><b>${c.n}</b><span class="st${on?' on':''}">${on?'완료':'미작성'}</span></span><label class="chk"><input type="checkbox" data-done="${c.id}" ${on?'checked':''}>발행 완료</label></div>${fitBar(p)}`;
   if(!c.v)return `${bar}
     ${field(p,'tbody','본문 (링크 넣지 않기)',{btn:'본문 복사'})}
     ${field(p,'tcomment','첫 댓글 (링크 + 대가성 문구)',{btn:'첫 댓글 복사'})}
@@ -718,11 +835,29 @@ function renderDetail(){
   </section>
   <section><h3>1. 영상·사진 넣기</h3><div id="dMedia"></div></section>
   <section><h3>2. 훅 고르기</h3><p class="hint">고른 훅이 5채널 문구에 모두 들어갑니다. 스레드에는 반말로 바뀌어 들어가요.</p>
-    <fieldset class="hooks" aria-label="훅 3안">${HOOKS[p.cat].map((h,i)=>`<label><input type="radio" name="hook" value="${i}" ${p.hook===i?'checked':''}><span>${h[0]}</span><p>${esc(h[1](p))}</p></label>`).join('')}</fieldset></section>
+    <fieldset class="hooks" id="hooks" aria-label="훅 3안"></fieldset></section>
   <section><h3>3. 채널별 문구 복사하기</h3><p class="hint">칸 안에서 바로 고칠 수 있고, 고친 내용은 저장됩니다.</p>
     <div class="tabs" role="tablist" aria-label="채널"></div><div id="panel" role="tabpanel"></div></section>`;
   $('.tabs').innerHTML=CH.map(c=>`<button class="tab" role="tab" id="t_${c.id}" data-tab="${c.id}" aria-controls="panel"></button>`).join('');
-  renderPanel();renderState();renderMedia();
+  renderHooks();renderPanel();renderState();renderMedia();
+}
+const fitKey=p=>p.id+basis(p,'reels')+basis(p,'threads');
+let shownFit='';
+function renderHooks(){
+  const p=cur(),vm=basis(p,'reels'),tm=basis(p,'threads');shownFit=fitKey(p);
+  $('#hooks').innerHTML=[0,1,2].map(i=>{const h=hookOf(p,i,vm,false);return `<label><input type="radio" name="hook" value="${i}" ${p.hook===i?'checked':''}><span>${h.n}</span><p>${esc(h.hook)}</p>${vm!==tm?`<span>스레드: ${esc(hookOf(p,i,tm,true).hook)}</span>`:''}</label>`}).join('');
+}
+// 파일이 바뀌면 문구 기준도 바꿉니다. 글을 고치는 중이면 다 고친 뒤에 바꿉니다.
+function syncFit(){
+  const p=cur();if(!p||!$('#hooks')||shownFit===fitKey(p)||document.activeElement?.matches('#panel textarea'))return;
+  renderHooks();renderPanel();
+  toast(myEdits(p).length?'파일에 맞춰 문구를 바꿨어요. 직접 고친 칸은 그대로 뒀어요.':'파일에 맞춰 문구를 바꿨어요.');
+}
+document.addEventListener('focusout',e=>{if(e.target.matches?.('#panel textarea'))setTimeout(syncFit)});
+const keepText=p=>{const n=myEdits(p).length;return n?`직접 고친 ${n}칸은 자동으로 바뀌지 않아요.`:''};
+function fitBar(p){
+  const m=basis(p,tab),t=TOPICS[topicOf(p)];
+  return `<div class="fitbar"><span class="row" style="gap:6px"><span class="fit ${m}">${{photo:'사진 맞춤',video:'영상 맞춤',base:'기본'}[m]}</span>${t?`<span class="fit key">${t.n} 문구</span>`:''}</span><button class="btn" data-act="regen">맞춤 문구 다시 만들기</button></div><p class="keep" id="keep">${keepText(p)}</p>`;
 }
 function renderPanel(){
   const p=cur();document.querySelectorAll('.tab').forEach(t=>{const c=CH.find(x=>x.id===t.dataset.tab),ok=isDone(p,c.id),on=c.id===tab;t.innerHTML=`${c.s}<span class="st${ok?' on':''}">${ok?'완료':'미작성'}</span>`;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});
@@ -789,10 +924,12 @@ $('#form').addEventListener('submit',e=>{
   err.forEach(([i,,m])=>{$('#'+i).textContent=m;$('#'+i).hidden=!m});
   const first=err.find(x=>x[2]);if(first)return $('#'+first[1]).focus();
   if(editing){
-    const p=editing,changed=['name','cat','link','memo'].some(k=>p[k]!==v[k]),had=Object.keys(p.edits).length;
+    const p=editing,changed=['name','cat','link','memo'].some(k=>p[k]!==v[k]),had=Object.keys(p.edits).length,was=p.link||NO_LINK;
     if(p.name!==v.name||p.link!==v.link)p.dupOk=false;
-    Object.assign(p,v);if(changed)p.edits={};
-    toast(changed&&had?'저장했어요. 직접 고친 문구는 새 초안으로 바뀌었어요.':'저장했어요.');
+    Object.assign(p,v);
+    // 직접 고친 문구는 두고, 그 안의 링크만 새 링크로 바꿉니다.
+    if(was!==(p.link||NO_LINK))for(const k in p.edits)p.edits[k]=p.edits[k].split(was).join(p.link||NO_LINK);
+    toast(changed&&had?'저장했어요. 직접 고친 문구는 그대로 뒀어요.':'저장했어요.');
   }else{
     const p=clean({items:[{...v,at:Date.now()}]}).items[0];db.items.push(p);sel=p.id;tab='reels';clearFilters();
     toast(status(p)==='dup'?'등록했어요. 중복 주의 상태입니다.':'등록했어요. 영상과 사진을 넣어 주세요.');
@@ -831,6 +968,17 @@ const ACT={
     toast('예시 상품을 지웠어요.','되돌리기',()=>{const has=new Set(db.items.map(p=>p.id));db.items=[...old.filter(p=>isSample(p.link)&&!has.has(p.id)),...db.items].sort((x,y)=>x.at-y.at);sel=was;save();render()});
   },
   undo(b){const p=cur(),k=b.dataset.key;delete p.edits[editKey(p,k)];save();renderPanel();$('#f_'+k)?.focus()},
+  regen(){
+    const p=cur(),mine=myEdits(p),old={...p.edits},ver=p.ver;
+    // 고친 칸이 있으면 지금 기준의 새 문구로 되돌리고, 없으면 다른 표현으로 바꿉니다.
+    const go=()=>{
+      if(mine.length)mine.forEach(k=>delete p.edits[k]);else p.ver=ver?0:1;
+      save();renderHooks();renderPanel();
+      toast('맞춤 문구를 새로 만들었어요.','되돌리기',()=>{p.edits=old;p.ver=ver;save();if(cur()===p){renderHooks();renderPanel()}});
+    };
+    if(!mine.length)return go();
+    ask('맞춤 문구를 다시 만들까요?',`<p>직접 고친 ${mine.length}칸도 새 문구로 바뀝니다.</p>`,'다시 만들기',go);
+  },
   putdisc(b){const p=cur(),k=b.dataset.key;p.edits[editKey(p,k)]=DISC+'\n\n'+text(p,k);save();renderPanel();$('#f_'+k)?.focus()},
   guide(){
     $('#guideFields').innerHTML=Object.entries(CATS).map(([k,c])=>`<div class="f"><span class="tag ${c.c}">${c.n}</span><label for="gp_${k}" style="margin-top:6px">주력 가격대</label><input class="in" id="gp_${k}" maxlength="60" value="${esc(db.guide[k].price)}"><label for="gt_${k}" style="margin-top:6px">소싱 포인트</label><textarea class="in" id="gt_${k}" maxlength="200">${esc(db.guide[k].point)}</textarea></div>`).join('');
@@ -885,6 +1033,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   const t=e.target,k=t.dataset?.field;
   if(k){const p=cur(),dr=draft(p)[k];if(t.value===dr)delete p.edits[editKey(p,k)];else p.edits[editKey(p,k)]=t.value;
+    $('#keep').textContent=keepText(p);
     fit(t);t.classList.toggle('err',!!problem(p,k));document.querySelector(`[data-meta="${k}"]`).innerHTML=meta(p,k);save()}
 });
 document.addEventListener('change',e=>{
