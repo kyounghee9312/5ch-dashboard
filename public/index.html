@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FAF6F0">
+<meta name="theme-color" content="#FCF7EE">
 <title>PICK FLOW by twoha</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,9 +11,9 @@
 <style>
 :root{
   color-scheme:light;
-  --bg:#FAF6F0; --card:#FFF; --ink:#2F2620; --sub:#7A6C60; --line:#E8DFD3; --edge:#A39282;
-  --accent:#B86B43; --accent-soft:#FBF2E9; --accent-ink:#7A3F20;
-  --green:#2F6B4E; --green-soft:#E6EFE9;
+  --bg:#FCF7EE; --card:#FFF; --ink:#2F2620; --sub:#7A6C60; --line:#EDDFCB; --edge:#A98F76;
+  --accent:#C0683A; --accent-soft:#FEF0E7; --accent-ink:#853B1B;
+  --green:#1F7A56; --green-soft:#D8F4E7;
   --amber:#8A5A0B; --amber-soft:#FFF3DB; --amber-line:#EBCB8E;
   --red:#B3372F; --red-soft:#FDECEA; --dark:#2F2620;
 }
@@ -43,7 +43,7 @@ h1 small{font-size:.56em;letter-spacing:0;color:var(--accent);white-space:nowrap
 .stats span{display:block;font-size:15px;color:var(--sub)}
 .stats b{font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
 .btn.cta{min-height:50px;padding:8px 26px;background:var(--accent);border-color:var(--accent);color:#fff;font-size:19px}
-.btn.cta:hover{background:#A55C37}
+.btn.cta:hover{background:#A9582E}
 #dupBox{grid-column:1/-1}
 #dupBox .btn{background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber)}
 
@@ -51,8 +51,8 @@ h1 small{font-size:.56em;letter-spacing:0;color:var(--accent);white-space:nowrap
 .btn:hover{background:var(--accent-soft)}
 @media(hover:hover){.btn:not(:disabled):hover{transform:scale(1.02)}}
 .btn:not(:disabled):active{transform:scale(.96)}
-.btn.main{background:#F8E9DC;border-color:#DDB495;color:var(--accent-ink)}
-.btn.main:hover{background:#F3DDCA}
+.btn.main{background:#FDE0DA;border-color:#EBA594;color:var(--accent-ink)}
+.btn.main:hover{background:#FBD0C7}
 .btn.ok{background:var(--green);border-color:var(--green);color:#fff}
 .btn.text{border-color:transparent;background:none;color:var(--sub);text-decoration:underline;text-underline-offset:3px;padding:8px}
 .btn.text:hover{color:var(--ink)}
@@ -68,7 +68,7 @@ h1 small{font-size:.56em;letter-spacing:0;color:var(--accent);white-space:nowrap
 .guide .foot{border-top:1px solid var(--line);padding:6px 20px;font-size:15px;color:var(--sub);justify-content:space-between}
 
 .tag{display:inline-block;font-size:14px;padding:1px 9px;border-radius:7px;background:#F3ECE2;color:#5E5146;white-space:nowrap}
-.tag.c1{background:#F5E6D8;color:#7A4526}.tag.c2{background:#FCE8CF;color:#87480F}.tag.c3{background:#E9ECDD;color:#525C33}.tag.c4{background:#F0E3E0;color:#74473F}
+.tag.c1{background:#FAE3CE;color:#804117}.tag.c2{background:#FFE7BF;color:#804A00}.tag.c3{background:#D6F2EA;color:#17685A}.tag.c4{background:#FDDBE3;color:#93344F}
 .tag.wait{background:#F3ECE2;color:#5E5146}.tag.pub{background:var(--green-soft);color:var(--green)}.tag.dup{background:var(--amber-soft);color:var(--amber)}
 
 .cols{display:grid;grid-template-columns:380px minmax(0,1fr);gap:24px;align-items:start}
@@ -103,7 +103,7 @@ h2{font-size:21px;letter-spacing:-.01em}
 .note{border-radius:12px;padding:12px 16px;margin-top:12px;font-size:16px}
 .note.warn{background:var(--amber-soft);border:1px solid var(--amber-line)}
 .note.bad{background:var(--red-soft);border:1px solid #EFB9B4}
-.note.good{background:var(--green-soft);border:1px solid #BFD6C8}
+.note.good{background:var(--green-soft);border:1px solid #9ADBBF}
 .note ul{margin:4px 0;padding-left:20px}
 .note .btn{margin-top:8px}
 
@@ -119,9 +119,10 @@ h2{font-size:21px;letter-spacing:-.01em}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:14px 0 16px;padding:4px;border-radius:18px;background:#F3ECE2}
 .tab{display:grid;justify-items:center;align-content:center;gap:2px;border:0;border-radius:14px;background:none;min-height:58px;padding:6px 0;cursor:pointer;color:#665A4F;line-height:1.25;white-space:nowrap}
 .tab:hover{color:var(--ink)}
-.tab[aria-selected=true]{background:#fff;color:var(--accent-ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tab[aria-selected=true]{background:#A9522A;color:#fff}
+.tab[aria-selected=true] .st:not(.on){box-shadow:none}
 .st{display:inline-block;font-size:13px;line-height:1.35;padding:1px 7px;border-radius:99px;background:#fff;color:var(--sub);box-shadow:inset 0 0 0 1px #DDD1C3}
-.st.on{background:var(--green-soft);color:var(--green);box-shadow:inset 0 0 0 1px #BFD6C8}
+.st.on{background:var(--green-soft);color:var(--green);box-shadow:inset 0 0 0 1px #9ADBBF}
 .chbar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:8px 14px;border-radius:14px;background:var(--accent-soft)}
 .chbar b{margin-right:6px}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-family:"Jua",sans-serif}
@@ -638,7 +639,7 @@ function renderList(){
   $('#list').innerHTML=rows.length?rows.map(p=>`<li><button class="item" data-sel="${p.id}" aria-current="${p.id===sel}">
     <span class="row" style="gap:6px">${catTag(p)}${stTag(p)}<span class="st${doneN(p)===5?' on':''}">채널 ${doneN(p)}/5</span></span>
     <b>${esc(p.name)}</b><small>${p.price?won(p.price):'가격 없음'} · ${p.pub&&p.pubAt?day(p.pubAt)+' 발행':day(p.at)+' 등록'}</small></button></li>`).join('')
-    :`<li class="empty">${db.items.length?'조건에 맞는 상품이 없어요.<br><button class="btn" data-act="clearf">필터 지우기</button>':'<h3>첫 상품을 등록해 보세요</h3>상품명만 적어도 5채널 문구가 바로 만들어져요.<br><button class="btn main" data-act="add">실제 팔 상품 등록하기</button>'}</li>`;
+    :`<li class="empty">${db.items.length?'조건에 맞는 상품이 없어요.<br><button class="btn" data-act="clearf">필터 지우기</button>':'<h3>첫 상품을 등록해 보세요</h3>상품명만 적어도 5채널 문구가 바로 만들어져요.<br><button class="btn main" data-act="add">+ 새 상품 등록</button>'}</li>`;
 }
 function field(p,k,label,o={}){
   const v=o.value??text(p,k),id='f_'+k;
