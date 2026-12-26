@@ -18,7 +18,7 @@
   --red:#B3372F; --red-soft:#FDECEA; --dark:#2F2620;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.6;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.6;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 /* 글씨체: 제목·버튼·강조는 주아, 나머지 본문은 고운돋움. 둘 다 굵기가 하나라 가짜 굵은 글씨는 끕니다. */
 html,body,input,select,option,textarea{font-family:"Gowun Dodum",sans-serif}
 html{font-synthesis:none}
@@ -174,10 +174,11 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 .slot{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
 .slot h4{margin:0;font-size:17px}
 .slot .btn{margin-top:10px}
-.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px;align-items:start}
 .media{min-width:0;max-width:220px;font-size:15px;color:var(--sub)}
-.media .pic{display:grid;place-items:center;width:100%;aspect-ratio:3/4;border:1px solid var(--line);border-radius:11px;background:#F3ECE2;padding:0;cursor:pointer;overflow:hidden;}
-.media .pic img{width:100%;height:100%;object-fit:contain;display:block}
+.media .pic{display:grid;place-items:center;width:100%;min-height:120px;border:1px solid var(--line);border-radius:11px;background:#F3ECE2;padding:0;cursor:pointer;overflow:hidden;}
+.media .pic:has(img){min-height:0}
+.media .pic img{width:100%;height:auto;max-height:360px;object-fit:cover;display:block}
 .media .pic:disabled{cursor:default}
 .media .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);margin-top:5px}
 .media .row{gap:0 14px}
@@ -188,6 +189,8 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 #viewDlg{width:min(720px,calc(100vw - 24px))}
 #viewBox{display:grid;place-items:center;min-height:160px;margin-bottom:4px}
 #viewBox video,#viewBox img{max-width:100%;max-height:65dvh;border-radius:10px}
+#topBtn{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:10;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--accent-ink);box-shadow:0 3px 10px rgba(60,40,20,.16);cursor:pointer}
+#topBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--dark);color:#fff;border-radius:13px;padding:11px 18px;z-index:30;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);}
 #toast button{border:0;background:none;color:#F0C9A8;text-decoration:underline;cursor:pointer;min-height:36px;white-space:nowrap}
 
@@ -282,6 +285,7 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 <input type="file" id="pickVideo" accept="video/*" hidden><input type="file" id="pickPhoto" accept="image/*" multiple hidden><input type="file" id="newVideo" accept="video/*" hidden><input type="file" id="newPhoto" accept="image/*" multiple hidden>
 
 <div id="gate"><form id="gateForm"><p style="margin:0">불러오는 중이에요.</p></form></div>
+<button id="topBtn" data-act="top" aria-label="맨 위로" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -807,6 +811,7 @@ const setPub=on=>{const p=cur();p.pub=on;p.pubAt=on?Date.now():0;touch();toast(o
 const ACT={
   add:()=>openForm(),edit:()=>openForm(cur()),
   clearf(){clearFilters();renderList()},
+  top:()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}),
   showdup(){clearFilters();$('#fs').value='dup';renderList();ACT.back()},
   back(){$('#listCol').scrollIntoView();scrollBy(0,-12)},
   dupok(){cur().dupOk=true;touch()},dupundo(){cur().dupOk=false;touch()},
@@ -902,6 +907,7 @@ $('#file').addEventListener('change',async e=>{
   }catch(err){toast('이 대시보드의 백업 파일이 아니에요.')}
 });
 ['q','fc','fs'].forEach(i=>$('#'+i).addEventListener('input',renderList));
+addEventListener('scroll',()=>{$('#topBtn').hidden=scrollY<400},{passive:true});
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;document.querySelectorAll('#panel textarea').forEach(fit)}});
 // 다른 창에서 바꾼 기록을 덮어쓰지 않도록 맞춤
 addEventListener('storage',e=>{
