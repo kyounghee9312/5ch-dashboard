@@ -199,7 +199,9 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 #gate .btn{width:100%}
 #gate .look{margin-top:10px}
 #gate .forgot{margin:14px 0 0;text-align:center;font-size:15px}
-#demoBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin-top:14px;padding:10px 16px;border-radius:14px;background:var(--green-soft);color:#0E5A41}
+#demoBar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:14px;padding:10px 16px;border-radius:14px;background:var(--green-soft);color:#0E5A41}
+#demoBar b{display:block;font-size:18px}
+#demoBar .btn{flex:none}
 .slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;margin-top:14px}
 .slot{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
 .slot h4{margin:0;font-size:17px}
@@ -257,7 +259,7 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 </style>
 </head>
 <body>
-<div class="wrap"><div id="demoBar" hidden><span>구경하는 중이에요. 지어낸 샘플 상품이라 바꾼 내용은 저장되지 않아요.</span><button class="btn" data-act="leave">구경 끝내기</button></div><div id="storeWarn" class="note bad" style="margin:14px 0 0" hidden></div></div>
+<div class="wrap"><div id="demoBar" hidden><span><b>샘플 구경 중</b> 바꾼 내용은 저장되지 않아요.</span><button class="btn" data-act="leave">나가기</button></div><div id="storeWarn" class="note bad" style="margin:14px 0 0" hidden></div></div>
 <div class="wrap">
   <header class="hero">
     <div><h1>PICK FLOW<small>by twoha</small></h1><p>5채널 콘텐츠를 한곳에서 깔끔하게</p></div>
@@ -673,7 +675,7 @@ async function gate(){
   catch(e){f.innerHTML=head+'<p>서버에 연결하지 못했어요. 적어 둔 내용은 그대로 있습니다.</p><button class="btn main">다시 시도</button>';f.onsubmit=ev=>{ev.preventDefault();gate()};return}
   if(s.setup&&!setupToken()){f.innerHTML=head+'<p>아직 비밀번호를 만들지 않았어요. 받은 ‘처음 설정 링크’로 열어 주세요.</p>';f.onsubmit=ev=>ev.preventDefault();return}
   f.innerHTML=head+(s.setup?`<p>앞으로 이 앱을 열 때 쓸 비밀번호를 만들어 주세요. 8자 이상이면 됩니다.</p>${user}${field('pw','새 비밀번호','new-password')}${field('pw2','한 번 더 입력','new-password')}${err}<button class="btn main">비밀번호 만들기</button>`
-    :`<p>5채널 콘텐츠를 한곳에서 관리하는 대시보드예요.</p>${user}${field('pw','비밀번호','current-password')}${err}<button class="btn main">열기</button><button type="button" class="btn look" data-act="look">구경하기(샘플 데이터)</button><p class="hint forgot">비밀번호를 잊었다면 처음 배포할 때 정한 값을 확인하세요.</p>`);
+    :`<p>5채널 콘텐츠를 한곳에서 관리하는 대시보드예요</p>${user}${field('pw','비밀번호','current-password')}${err}<button class="btn main">열기</button><button type="button" class="btn look" data-act="look">구경하기(샘플 데이터)</button><p class="hint forgot">비밀번호를 잊었다면 처음 배포할 때 정한 값을 확인하세요</p>`);
   $('#pw').focus();
   f.onsubmit=async ev=>{
     ev.preventDefault();const pw=$('#pw').value,b=f.querySelector('button'),t=b.textContent;
