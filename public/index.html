@@ -197,6 +197,9 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 #gate h1{font-size:30px}
 #gate p{margin:8px 0 18px}
 #gate .btn{width:100%}
+#gate .look{margin-top:10px}
+#gate .forgot{margin:14px 0 0;text-align:center;font-size:15px}
+#demoBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin-top:14px;padding:10px 16px;border-radius:14px;background:var(--green-soft);color:#0E5A41}
 .slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;margin-top:14px}
 .slot{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
 .slot h4{margin:0;font-size:17px}
@@ -254,7 +257,7 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 </style>
 </head>
 <body>
-<div class="wrap"><div id="storeWarn" class="note bad" style="margin:14px 0 0" hidden></div></div>
+<div class="wrap"><div id="demoBar" hidden><span>구경하는 중이에요. 지어낸 샘플 상품이라 바꾼 내용은 저장되지 않아요.</span><button class="btn" data-act="leave">구경 끝내기</button></div><div id="storeWarn" class="note bad" style="margin:14px 0 0" hidden></div></div>
 <div class="wrap">
   <header class="hero">
     <div><h1>PICK FLOW<small>by twoha</small></h1><p>5채널 콘텐츠를 한곳에서 깔끔하게</p></div>
@@ -327,6 +330,7 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 <script>
 'use strict';
 const KEY='tuha-5ch-dashboard-v1';
+const DEMO=location.hash==='#sample';   // 구경하기: 서버와 이 기기의 진짜 기록을 읽지도 쓰지도 않습니다.
 const DISC='이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
 const CATS={
   home:{n:'살림템',c:'c1',price:'5천 원 ~ 2만 원대',point:'전후 차이가 한눈에 보이는 정리·수납템. 크기와 재질을 확인하기.',tags:['살림템','정리수납','살림꿀팁']},
@@ -531,12 +535,13 @@ function clean(raw){
 }
 const fresh=()=>clean({items:[]});
 let db={items:[],guide:{}},sel=null,tab='reels';
-const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const store={get:k=>{if(DEMO)return null;try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(DEMO)return true;try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){if(DEMO)return;try{localStorage.removeItem(k)}catch(e){}}};
 function load(){
   const s=store.get(KEY);if(!s)return null;
   try{return clean(JSON.parse(s))}catch(e){store.set(KEY+'-broken',s);return null}
 }
 function save(){
+  if(DEMO)return;
   const ok=store.set(KEY,JSON.stringify(db));
   if(LOCAL)warnStore(ok?'':'이 브라우저에 기록을 저장하지 못했어요. 창을 닫으면 사라질 수 있으니 아래 ‘백업 파일 저장’을 눌러 두세요.');
   else{clearTimeout(pushT);pushT=setTimeout(push,700);if(changes())syncMsg('저장하는 중이에요.')}
@@ -550,6 +555,7 @@ let base=null,pushT,pushing=null,media=[],ups=[];
 const snap=d=>({items:Object.fromEntries(d.items.map(p=>[p.id,JSON.stringify(p)])),guide:JSON.stringify(d.guide)});
 const syncMsg=t=>{$('#syncMsg').textContent=t};
 async function api(path,o={}){
+  if(DEMO)return demoApi(path,o);
   const r=await fetch('/api'+path,{credentials:'same-origin',...o});
   let j=null;try{j=await r.json()}catch(e){}
   if(!r.ok||!j){const e=Error(j?.error||'server');e.status=r.status;throw e}
@@ -564,7 +570,7 @@ function changes(){
 const setBase=b=>{base=b;store.set(BASE,JSON.stringify(b))};
 function push(){
   clearTimeout(pushT);
-  if(LOCAL||pushing)return pushing;
+  if(LOCAL||DEMO||pushing)return pushing;
   const c=changes();if(!c){if(base){syncMsg('모두 저장됐어요.');warnStore('')}return}
   // 한 번에 보내는 양을 나눠 큰 기록도 저장되게 합니다.
   const up=[];let size=0;for(const p of c.up){size+=JSON.stringify(p).length;if(up.length&&size>4e5)break;up.push(p)}
@@ -599,7 +605,7 @@ async function enter(){
   sel=db.items.at(-1)?.id||null;$('#gate').hidden=true;$('#outBtn').hidden=false;save();render();
 }
 async function pull(){
-  if(LOCAL||!base||!$('#gate').hidden)return;
+  if(LOCAL||DEMO||!base||!$('#gate').hidden)return;
   if(pushing||changes())return push();
   try{
     const st=await api('/state');if(pushing||changes()||linkDirty()||document.querySelector('dialog[open]'))return;
@@ -607,6 +613,47 @@ async function pull(){
     if(JSON.stringify([db,media])!==was){if(!cur())sel=db.items.at(-1)?.id||null;render()}
   }catch(e){if(e.status===401)gate()}
 }
+
+/* ---------- 구경하기(샘플 데이터) ---------- */
+const demoMedia=[],demoBlob={};let demoLinks=0;
+// 서버를 부르지 않고 이 화면 안에서만 흉내 냅니다.
+async function demoApi(path,o){
+  const b=o.body?JSON.parse(o.body):{};
+  if(path==='/media'){demoMedia.push({...b,chunks:1,at:Date.now()});return {chunk:b.size}}
+  if(path==='/state')return {media:[...demoMedia]};
+  if(path==='/coupang/deeplink'){
+    await new Promise(r=>setTimeout(r,600));
+    let h='';try{h=new URL(b.url).hostname}catch(e){}
+    if(['link.coupang.com','coupa.ng'].includes(h))return {shortenUrl:b.url,alreadyConverted:true};
+    if(!/^(www\.|m\.)?coupang\.com$/.test(h))throw Error('쿠팡 상품 주소가 아니에요. coupang.com 주소를 넣어 주세요.');
+    return {shortenUrl:'https://link.coupang.com/a/SAMPLE-NEW'+ ++demoLinks};
+  }
+  if(o.method==='DELETE'){const id=path.split('/')[2],i=demoMedia.findIndex(m=>m.id===id);if(i>=0)demoMedia.splice(i,1);delete demoBlob[id]}
+  return {ok:true};
+}
+async function demoPhoto(item){
+  const c=document.createElement('canvas'),g=c.getContext('2d');c.width=900;c.height=1200;
+  const bg=g.createLinearGradient(0,0,0,1200);bg.addColorStop(0,'#5B4A6B');bg.addColorStop(1,'#E9B98A');g.fillStyle=bg;g.fillRect(0,0,900,1200);
+  const glow=g.createRadialGradient(450,520,120,450,520,430);glow.addColorStop(0,'rgba(255,240,200,.95)');glow.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=glow;g.fillRect(0,0,900,1200);
+  g.fillStyle='#FFF6DC';g.beginPath();g.arc(450,520,190,0,7);g.fill();g.fillStyle='#7A5138';g.fillRect(330,700,240,40);g.fillRect(0,980,900,220);
+  g.fillStyle='#fff';g.font='56px Jua,sans-serif';g.textAlign='center';g.fillText('샘플 사진',450,1105);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!blob)return;
+  const f=new File([blob],'샘플사진.jpg',{type:'image/jpeg'}),id=uid();
+  demoBlob[id]=blob;demoMedia.push({id,item,kind:'photo',name:f.name,type:f.type,size:f.size,chunks:1,at:Date.now(),...await peek(f,'photo')});
+  media=[...demoMedia];renderMedia();
+}
+function startDemo(){
+  const now=Date.now(),L='https://link.coupang.com/a/SAMPLE',all=Object.fromEntries(CH.map(c=>[c.id,{done:true}]));
+  db=clean({items:[
+    {name:'차곡차곡 서랍 정리함',cat:'home',price:9900,link:L+1,memo:'칸 크기 조절, 겹쳐 쌓기',pub:true,pubAt:now-3*864e5,checks:all},
+    {name:'한입 고구마 말랭이',cat:'food',price:12900,link:'https://www.coupang.com/vp/products/12345',memo:'낱개 포장, 100g씩 5봉',hook:1},
+    {name:'구석구석 틈새 청소솔',cat:'clean',price:7900,link:L+3,memo:'얇은 솔, 물세척 가능',checks:{reels:{done:true}}},
+    {name:'구석구석 틈새 청소솔 2개입',cat:'clean',price:13900,link:'',memo:'2개 묶음'},
+    {name:'둥근달 무드등',cat:'home',price:18900,link:L+5,memo:'밝기 3단계, USB 충전',checks:{reels:{done:true},shorts:{done:true}}}
+  ].map((p,i)=>({...p,id:'sample'+(i+1),at:now-(5-i)*864e5}))});
+  sel='sample5';$('#gate').hidden=true;$('#demoBar').hidden=false;syncMsg('샘플 화면이라 저장되지 않아요.');render();demoPhoto(sel);
+}
+addEventListener('hashchange',()=>{if((location.hash==='#sample')!==DEMO)location.reload()});
 
 /* ---------- 비밀번호 ---------- */
 const hexOf=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -626,7 +673,7 @@ async function gate(){
   catch(e){f.innerHTML=head+'<p>서버에 연결하지 못했어요. 적어 둔 내용은 그대로 있습니다.</p><button class="btn main">다시 시도</button>';f.onsubmit=ev=>{ev.preventDefault();gate()};return}
   if(s.setup&&!setupToken()){f.innerHTML=head+'<p>아직 비밀번호를 만들지 않았어요. 받은 ‘처음 설정 링크’로 열어 주세요.</p>';f.onsubmit=ev=>ev.preventDefault();return}
   f.innerHTML=head+(s.setup?`<p>앞으로 이 앱을 열 때 쓸 비밀번호를 만들어 주세요. 8자 이상이면 됩니다.</p>${user}${field('pw','새 비밀번호','new-password')}${field('pw2','한 번 더 입력','new-password')}${err}<button class="btn main">비밀번호 만들기</button>`
-    :`<p>비밀번호를 넣으면 저장된 상품을 불러옵니다.</p>${user}${field('pw','비밀번호','current-password')}${err}<button class="btn main">열기</button>`);
+    :`<p>5채널 콘텐츠를 한곳에서 관리하는 대시보드예요.</p>${user}${field('pw','비밀번호','current-password')}${err}<button class="btn main">열기</button><button type="button" class="btn look" data-act="look">구경하기(샘플 데이터)</button><p class="hint forgot">비밀번호를 잊었다면 처음 배포할 때 정한 값을 확인하세요.</p>`);
   $('#pw').focus();
   f.onsubmit=async ev=>{
     ev.preventDefault();const pw=$('#pw').value,b=f.querySelector('button'),t=b.textContent;
@@ -659,6 +706,7 @@ async function peek(file,kind){   // 크기·길이와 작은 미리보기
   URL.revokeObjectURL(url);return out;
 }
 const putChunk=(path,blob,onp)=>new Promise((ok,no)=>{
+  if(DEMO){demoBlob[path.split('/')[2]]=blob;return ok()}
   const x=new XMLHttpRequest();x.open('PUT','/api'+path);x.upload.onprogress=e=>onp(e.loaded);
   x.onload=()=>x.status===200?ok():no(Object.assign(Error('chunk'),{status:x.status}));x.onerror=()=>no(Error('net'));x.send(blob);
 });
@@ -716,6 +764,7 @@ function renderMedia(){
 }
 let lastBlob={id:''};
 async function fetchMedia(m,onp){
+  if(DEMO)return demoBlob[m.id];
   if(lastBlob.id===m.id)return lastBlob.blob;
   const parts=[];
   for(let n=0;n<m.chunks;n++){
@@ -974,7 +1023,7 @@ async function convert(id){
     if(!r.alreadyConverted)made.add(link);
     if(p&&p.link===before&&(here||!form)){setLink(p,link,pid);save();render()}
     if(here&&form){inp.value=link;formPid=pid;formDup()}
-    if(!form)toast(r.alreadyConverted?'이미 제휴 링크예요.':'내 링크로 바꾸고 저장했어요.');
+    if(!form)toast(r.alreadyConverted?'이미 제휴 링크예요.':DEMO?'샘플 링크로 바꿨어요.':'내 링크로 바꾸고 저장했어요.');
   }else if(here)linkErr(id,err);
   paintConv();
 }
@@ -1030,6 +1079,8 @@ const ACT={
   add:()=>openForm(),
   tryadd(){const n=$('#tryName').value.trim();openForm();if(n){$('#iName').value=n;$('#iCat').value=guessCat(n);formDup();$('#iPrice').focus()}},
   edit:()=>openForm(cur()),
+  look(){location.hash='sample'},
+  leave(){history.replaceState(null,'',location.pathname);location.reload()},
   conv:b=>convert(b.dataset.id),
   clearf(){clearFilters();renderList()},
   top:()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}),
@@ -1148,7 +1199,7 @@ addEventListener('scroll',()=>{$('#topBtn').hidden=scrollY<400},{passive:true});
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;document.querySelectorAll('#panel textarea').forEach(fit)}});
 // 다른 창에서 바꾼 기록을 덮어쓰지 않도록 맞춤
 addEventListener('storage',e=>{
-  if(e.key!==KEY||!$('#gate').hidden)return;
+  if(DEMO||e.key!==KEY||!$('#gate').hidden)return;
   if(!e.newValue)return location.reload();
   const n=load();if(!n)return;db=n;if(!LOCAL)try{base=JSON.parse(store.get(BASE))||base}catch(err){}
   if(!cur())sel=db.items.at(-1)?.id||null;render();
@@ -1162,7 +1213,7 @@ addEventListener('beforeunload',e=>{if(ups.some(u=>!u.err)||(!LOCAL&&changes()))
 
 const opts=Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
 $('#iCat').innerHTML=opts;$('#fc').innerHTML='<option value="">모든 카테고리</option>'+opts;
-if(LOCAL){$('#gate').hidden=true;db=load()||fresh();sel=db.items.at(-1)?.id||null;syncMsg('기록은 이 브라우저에만 저장됩니다.');save();render()}else gate();
+if(DEMO)startDemo();else if(LOCAL){$('#gate').hidden=true;db=load()||fresh();sel=db.items.at(-1)?.id||null;syncMsg('기록은 이 브라우저에만 저장됩니다.');save();render()}else gate();
 document.fonts?.ready.then(()=>document.querySelectorAll('#panel textarea').forEach(fit));
 </script>
 </body>
