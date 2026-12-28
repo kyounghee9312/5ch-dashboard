@@ -86,7 +86,7 @@ async function deeplink(req, env) {
   const now = Date.now();
   const row = await env.DB.prepare("INSERT INTO attempts(ip,n,at) VALUES('coupang',1,?1) ON CONFLICT(ip) DO UPDATE SET n=CASE WHEN at<?2 THEN 1 ELSE n+1 END, at=CASE WHEN at<?2 THEN ?1 ELSE at END RETURNING n,at").bind(now, now - HOUR).first();
   if (row.n > CP_MAX) return no(429, `한 시간에 ${CP_MAX}번까지만 바꿀 수 있어요. ${Math.max(1, Math.ceil((row.at + HOUR - now) / 6e4))}분 뒤에 다시 해 주세요.`);
-  let res, d = null;
+  let res, raw, d = null;
   try {
     const send = { coupangUrls: [url] };
     if (/^[\w-]{1,50}$/.test(b.subId || '')) send.subId = b.subId;
@@ -94,14 +94,18 @@ async function deeplink(req, env) {
       method: 'POST', body: JSON.stringify(send), signal: AbortSignal.timeout(10000),
       headers: { 'Content-Type': 'application/json;charset=UTF-8', Authorization: await coupangAuth(access, secret, 'POST', CP_PATH) }
     });
-    d = await res.json().catch(() => null);
+    raw = await res.text();
+    try { d = JSON.parse(raw); } catch {}
   } catch { return no(502, '쿠팡에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'); }
   const code = String(d?.rCode ?? ''), out = d?.data?.[0]?.shortenUrl;
   if (res.ok && code === '0' && /^https:\/\/(link\.coupang\.com|coupa\.ng)\//.test(out)) return json({ ok: true, shortenUrl: out });
-  console.error('coupang deeplink', res.status, code.slice(0, 20));   // 숫자 코드만 남깁니다.
+  // 쿠팡이 돌려준 상태 코드와 메시지를 마지막 한 건만 남깁니다. 키는 지우고 적습니다.
+  const why = JSON.stringify({ at: new Date().toISOString(), status: res.status, code: code.slice(0, 20), body: raw.replaceAll(access, '[key]').replaceAll(secret, '[key]').slice(0, 400) });
+  await putSetting(env, 'coupang_error', why).run();
   const is = n => res.status === n || code === String(n);
   if (is(429)) return no(429, '쿠팡 호출 한도를 넘었어요. 한 시간쯤 뒤에 다시 해 주세요.');
-  if (is(401) || is(403)) return no(502, '쿠팡이 API 키를 받아 주지 않았어요. Cloudflare Secret에 넣은 키 두 개가 맞는지 확인해 주세요.');
+  if (is(401)) return no(502, '쿠팡이 API 키를 받아 주지 않았어요. Cloudflare Secret에 넣은 키 두 개가 맞는지 확인해 주세요. (쿠팡 응답 401)');
+  if (is(403)) return no(502, '쿠팡이 요청을 막았어요. 잠시 뒤 다시 해 보고, 계속되면 쿠팡 파트너스의 API 이용 상태를 확인해 주세요. (쿠팡 응답 403)');
   if (is(400) || res.ok) return no(400, '쿠팡이 이 주소를 바꾸지 못했어요. 상품 주소가 맞는지 확인해 주세요.');
   return no(502, '쿠팡 쪽에 문제가 있어요. 잠시 뒤 다시 해 주세요.');
 }
