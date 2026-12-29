@@ -207,13 +207,6 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 .slot h4{margin:0;font-size:17px}
 .slot .btn{margin-top:10px}
 .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px;align-items:start}
-.found{display:grid;gap:8px;margin-top:10px}
-.found button{display:flex;align-items:center;gap:12px;width:100%;padding:8px;text-align:left;border:1.5px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-family:inherit}
-.found button:hover{border-color:var(--accent);background:#FDF8F3}
-.found button:disabled{opacity:.6;cursor:default}
-.found .t{min-width:0;flex:1}
-.found .t>span:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.4}
-.found b{color:var(--accent-ink)}
 .thumb{flex:none;width:72px;height:72px;object-fit:cover;border:1px solid var(--line);border-radius:11px;background:#F3ECE2}
 .item{position:relative}.item:has(.thumb){padding-right:84px}
 .item .thumb{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:58px;height:58px}
@@ -327,7 +320,6 @@ textarea.in{resize:vertical;min-height:84px;display:block}
 <dialog id="formDlg" aria-labelledby="formTitle"><form id="form" novalidate>
   <h2 id="formTitle">새 상품 등록</h2>
   <div class="f"><label for="iName">상품명</label><input class="in" id="iName" maxlength="60" autocomplete="off"><span class="e" id="eName" hidden></span>
-    <div id="findBox"><div class="convrow"><button type="button" class="btn conv" id="findBtn" data-act="find">상품 정보·이미지 자동 불러오기</button></div><span class="e" id="eFind" role="alert" hidden></span><span class="hint">상품명이나 검색어를 적고 누르면 쿠팡 상품을 5개까지 보여 줘요.</span><div class="found" id="found" aria-live="polite"></div></div>
     <div id="formImg"></div></div>
   <div class="two">
     <div class="f"><label for="iCat">카테고리</label><select class="in" id="iCat"></select></div>
@@ -654,11 +646,6 @@ async function demoApi(path,o){
     if(['link.coupang.com','coupa.ng'].includes(h))return {shortenUrl:b.url,alreadyConverted:true};
     if(!/^(www\.|m\.)?coupang\.com$/.test(h))throw Error('쿠팡 상품 주소가 아니에요. coupang.com 주소를 넣어 주세요.');
     return {shortenUrl:'https://link.coupang.com/a/SAMPLE-NEW'+ ++demoLinks};
-  }
-  if(path==='/coupang/search'){
-    await new Promise(r=>setTimeout(r,600));
-    return {items:[['기본형',9900,'#F6C9BC'],['대용량',15900,'#BFE6D6'],['2개 묶음',17900,'#FBE0A8'],['휴대용',7900,'#D5D3F0'],['선물 세트',24900,'#F3D3E0']].map(([t,price,c],i)=>({id:String(9000001+i),name:`샘플 ${b.keyword} ${t}`,price,url:'https://link.coupang.com/a/SAMPLE-FOUND'+(i+1),
-      image:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="${c}"/><circle cx="100" cy="86" r="42" fill="#fff"/><text x="100" y="170" font-size="26" text-anchor="middle" fill="#5E5146">샘플 ${i+1}</text></svg>`)}))};
   }
   if(o.method==='DELETE'){const id=path.split('/')[2],i=demoMedia.findIndex(m=>m.id===id);if(i>=0)demoMedia.splice(i,1);delete demoBlob[id]}
   return {ok:true};
@@ -1050,10 +1037,9 @@ function setLink(p,link,pid=''){
   const was=p.link||NO_LINK;p.link=link;if(pid)p.pid=pid;else delete p.pid;
   for(const k in p.edits)p.edits[k]=p.edits[k].split(was).join(link||NO_LINK);
 }
-// from: 불러온 상품의 주소. 짧은 링크를 못 만들어도 이미 넣은 제휴 링크를 그대로 둡니다.
-async function convert(id,from){
+async function convert(id){
   if(converting)return;
-  const inp=$('#'+id),raw=inp.value,url=from||raw.match(/https?:\/\/\S+/)?.[0]||raw.trim(),form=id==='iLink',target=form?editing:cur(),before=target?.link;
+  const inp=$('#'+id),raw=inp.value,url=raw.match(/https?:\/\/\S+/)?.[0]||raw.trim(),form=id==='iLink',target=form?editing:cur(),before=target?.link;
   if(!url){linkErr(id,'쿠팡 상품 주소를 먼저 넣어 주세요.');inp.focus();return}
   linkErr(id,'');converting=id;inp.readOnly=true;paintConv();
   let r=null,err='';
@@ -1063,61 +1049,18 @@ async function convert(id,from){
   // 기다리는 동안 창을 닫았거나 다른 상품으로 옮겼으면 그 화면은 건드리지 않습니다.
   const here=form?$('#formDlg').open&&editing===target&&inp.value===raw:inp.isConnected;
   if(r){
-    const link=r.shortenUrl,pid=r.alreadyConverted?'':pidOf(url),p=!from&&target&&db.items.find(x=>x.id===target.id);
+    const link=r.shortenUrl,pid=r.alreadyConverted?'':pidOf(url),p=target&&db.items.find(x=>x.id===target.id);
     if(!r.alreadyConverted)made.add(link);
     if(p&&p.link===before&&(here||!form)){setLink(p,link,pid);save();render()}
     if(here&&form){inp.value=link;formPid=pid;formDup()}
     if(!form)toast(r.alreadyConverted?'이미 제휴 링크예요.':DEMO?'샘플 링크로 바꿨어요.':'내 링크로 바꾸고 저장했어요.');
-  }else if(here)linkErr(id,from&&partner(raw)?'짧은 링크로 바꾸지 못해 긴 제휴 링크를 넣었어요. 그대로 써도 됩니다.':err);
+  }else if(here)linkErr(id,err);
   paintConv();
 }
 
-/* ---------- 상품 정보·이미지 불러오기 ---------- */
-let finding=false,findRows=[],formImg='';const findSeen=new Map();   // 같은 검색어는 다시 부르지 않습니다.
-const findErr=m=>{$('#eFind').textContent=m;$('#eFind').hidden=!m};
-const paintImg=()=>{$('#formImg').innerHTML=repBox(formImg,'<button type="button" class="btn text" data-act="dropimg">이미지 빼기</button>')};
-function clearFind(){findRows=[];$('#found').innerHTML='';findErr('')}
-// 상품명이 비어 있으면 링크 칸에 함께 붙은 글이나 주소 속 검색어를 씁니다.
-function findWord(){
-  const name=$('#iName').value.trim(),raw=$('#iLink').value.trim(),url=raw.match(/https?:\/\/\S+/)?.[0]||'';if(name)return name;
-  try{const q=new URL(url).searchParams;return raw.replace(url,'').trim()||q.get('q')||q.get('keyword')||''}catch(e){return raw}
-}
-async function find(){
-  if(finding)return;
-  const w=findWord(),btn=$('#findBtn');
-  if(w.length<2){clearFind();findErr($('#iLink').value.trim()?'링크만으로는 상품을 찾을 수 없어요. 상품명이나 검색어를 적고 다시 눌러 주세요.':'상품명이나 검색어를 두 글자 이상 적어 주세요.');$('#iName').focus();return}
-  clearFind();let rows=findSeen.get(w),err='';
-  if(!rows){
-    finding=true;btn.disabled=true;btn.textContent='불러오는 중...';
-    try{rows=(await post('/coupang/search',{keyword:w})).items;findSeen.set(w,rows)}
-    catch(e){if(e.status===401)gate();else err=(/[가-힣]/.test(e.message)?e.message:'연결하지 못했어요. 잠시 뒤 다시 해 주세요.')+' 아래 칸에 직접 적어도 됩니다.'}
-    btn.textContent='상품 정보·이미지 자동 불러오기';
-    setTimeout(()=>{finding=false;btn.disabled=false},2000);   // 연달아 누르지 않게 2초 쉽니다.
-  }
-  if(!$('#formDlg').open||findWord()!==w)return;
-  if(!rows)return findErr(err);
-  // 넣어 둔 링크와 같은 상품이 있으면 맨 앞에 보여 줍니다.
-  const pid=formPid||pidOf($('#iLink').value.match(/https?:\/\/\S+/)?.[0]||''),same=r=>!!pid&&r.id===pid;
-  findRows=[...rows].sort((a,b)=>same(b)-same(a)).slice(0,5);
-  $('#found').innerHTML='<p class="hint">맞는 상품을 한 번 눌러 주세요.</p>'+findRows.map((r,i)=>`<button type="button" data-act="take" data-i="${i}">${thumb(r.image)}<span class="t"><span>${esc(r.name)}</span><b>${r.price?won(r.price):'가격 없음'}</b>${same(r)?' <span class="tag pub">넣은 링크와 같은 상품</span>':''}</span></button>`).join('');
-}
-function take(i){
-  const r=findRows[i];if(!r||converting)return;
-  // 상품명 칸은 60자까지라, 길면 쉼표나 띄어쓰기에서 자릅니다.
-  const cut=r.name.slice(0,60),at=Math.max(cut.lastIndexOf(','),cut.lastIndexOf(' '));
-  $('#iName').value=r.name.length<=60?r.name:(at>20?cut.slice(0,at):cut).replace(/[,\s]+$/,'');
-  if(r.price)$('#iPrice').value=r.price.toLocaleString('ko-KR');
-  if(!editing)$('#iCat').value=guessCat(r.name);
-  formImg=imgOk(r.image)?r.image:'';paintImg();
-  $('#iLink').value=r.url;formPid=/^\d+$/.test(r.id)?r.id:'';
-  ['eName','ePrice','eLink'].forEach(x=>$('#'+x).hidden=true);
-  clearFind();$('#iName').scrollIntoView({block:'center'});
-  formDup();paintConv();
-  if(formPid)convert('iLink','https://www.coupang.com/vp/products/'+formPid);
-}
-
 /* ---------- 등록 폼 ---------- */
-let editing=null,newFiles={video:[],photo:[]};
+let editing=null,newFiles={video:[],photo:[]},formImg='';   // formImg: 예전에 저장한 대표 이미지
+const paintImg=()=>{$('#formImg').innerHTML=repBox(formImg,'<button type="button" class="btn text" data-act="dropimg">이미지 빼기</button>')};
 function formFiles(){
   $('[data-act=formVideo]').textContent=newFiles.video.length?'영상 1개 ✓':'영상 고르기';
   $('[data-act=formPhoto]').textContent=newFiles.photo.length?`사진 ${newFiles.photo.length}장 ✓`:'사진 고르기';
@@ -1126,7 +1069,7 @@ const priceVal=()=>{const s=$('#iPrice').value.replace(/[,\s원]/g,'');return s=
 function openForm(p){
   editing=p||null;$('#formTitle').textContent=p?'상품 고치기':'새 상품 등록';$('#formFiles').hidden=LOCAL||!!p;newFiles={video:[],photo:[]};formFiles();
   $('#iName').value=p?.name||'';$('#iCat').value=p?.cat||'home';$('#iPrice').value=p?.price?p.price.toLocaleString('ko-KR'):'';
-  $('#iLink').value=p?.link||'';formPid=p?.pid||'';formImg=p?.img||'';paintImg();clearFind();$('#findBox').hidden=LOCAL;$('#iMemo').value=p?.memo||'';
+  $('#iLink').value=p?.link||'';formPid=p?.pid||'';formImg=p?.img||'';paintImg();$('#iMemo').value=p?.memo||'';
   ['eName','ePrice','eLink'].forEach(i=>$('#'+i).hidden=true);formDup();paintConv();$('#formDlg').showModal();$('#iName').focus();
 }
 function formDup(){
@@ -1170,7 +1113,6 @@ const ACT={
   look(){location.hash='sample'},
   leave(){history.replaceState(null,'',location.pathname);location.reload()},
   conv:b=>convert(b.dataset.id),
-  find,take:b=>take(+b.dataset.i),
   dropimg(){formImg='';paintImg()},
   addref(){
     const p=cur(),i=$('#dRef'),u=i.value.match(/https?:\/\/\S+/)?.[0]||i.value.trim(),bad=!u?'링크를 먼저 붙여 넣어 주세요.':u.length>1000?'링크가 너무 길어요.':linkIssue(u)||(p.refs?.includes(u)?'이미 넣은 링크예요.':'');
