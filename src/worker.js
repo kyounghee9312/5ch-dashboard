@@ -53,10 +53,11 @@ async function body(req, max) {
   throw new Fail(400, 'bad_json');
 }
 
-// 쿠팡 주소를 내 파트너스 링크로 바꿉니다. 키는 Cloudflare Secret(COUPANG_ACCESS_KEY, COUPANG_SECRET_KEY)에서만 읽습니다.
-const CP_HOST = 'https://api-gateway.coupang.com', CP_PATH = '/v2/providers/affiliate_open_api/apis/openapi/v1/deeplink';
-const CP_MAX = 15, HOUR = 36e5;
+// 쿠팡 파트너스 API. 키는 Cloudflare Secret(COUPANG_ACCESS_KEY, COUPANG_SECRET_KEY)에서만 읽습니다.
+const CP_HOST = 'https://api-gateway.coupang.com', CP_PATH = '/v2/providers/affiliate_open_api/apis/openapi/v1';
+const CP_MAX = 15, FIND_MAX = 9, HOUR = 36e5;
 const no = (status, error) => json({ ok: false, error }, status);
+const minutes = ms => Math.max(1, Math.ceil(ms / 6e4));
 const isPartner = u => u.hostname === 'coupa.ng' || (u.hostname === 'link.coupang.com' && !u.pathname.startsWith('/re/CSHARE'));
 // 상품 주소는 상품 번호와 옵션만 남겨 보냅니다. 앱의 ‘공유하기’ 주소(/re/CSHARE…)는 수수료가 없는 주소라 상품 주소로 되돌립니다.
 function productUrl(u) {
@@ -68,46 +69,75 @@ function productUrl(u) {
   for (const k of ['itemId', 'vendorItemId']) { const v = u.searchParams.get(k); if (/^\d+$/.test(v || '')) out.searchParams.set(k, v); }
   return out.href;
 }
-async function coupangAuth(access, secret, method, path) {
+const coupangKeys = env => [env.COUPANG_ACCESS_KEY?.trim(), env.COUPANG_SECRET_KEY?.trim()];
+const noKeys = () => no(503, '쿠팡 API 키가 아직 설정되지 않았어요. Cloudflare Secret에 등록해 주세요.');
+async function coupangAuth(access, secret, message) {
   const date = new Date().toISOString().replace(/[-:]|\.\d+/g, '').slice(2), enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return `CEA algorithm=HmacSHA256, access-key=${access}, signed-date=${date}, signature=${hex(await crypto.subtle.sign('HMAC', key, enc.encode(date + method + path)))}`;
+  return `CEA algorithm=HmacSHA256, access-key=${access}, signed-date=${date}, signature=${hex(await crypto.subtle.sign('HMAC', key, enc.encode(date + message)))}`;
 }
+// 성공하면 { data }, 실패하면 { fail: 화면에 보여 줄 응답 }을 돌려줍니다.
+async function coupang(env, method, path, query, send, notFound) {
+  const [access, secret] = coupangKeys(env);
+  let res, raw, d = null;
+  try {
+    res = await fetch(CP_HOST + CP_PATH + path + (query && '?' + query), {
+      method, body: send && JSON.stringify(send), signal: AbortSignal.timeout(10000),
+      headers: { 'Content-Type': 'application/json;charset=UTF-8', Authorization: await coupangAuth(access, secret, method + CP_PATH + path + query) }
+    });
+    raw = await res.text();
+    try { d = JSON.parse(raw); } catch {}
+  } catch { return { fail: no(502, '쿠팡에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.') }; }
+  const code = String(d?.rCode ?? ''), is = n => res.status === n || code === String(n);
+  if (res.ok && code === '0') return { data: d.data };
+  // 쿠팡이 돌려준 상태 코드와 메시지를 마지막 한 건만 남깁니다. 키는 지우고 적습니다.
+  const why = JSON.stringify({ at: new Date().toISOString(), path, status: res.status, code: code.slice(0, 20), body: raw.replaceAll(access, '[key]').replaceAll(secret, '[key]').slice(0, 400) });
+  await putSetting(env, 'coupang_error', why).run();
+  if (is(429)) return { fail: no(429, '쿠팡 호출 한도를 넘었어요. 한 시간쯤 뒤에 다시 해 주세요.') };
+  if (is(401)) return { fail: no(502, '쿠팡이 API 키를 받아 주지 않았어요. Cloudflare Secret에 넣은 키 두 개가 맞는지 확인해 주세요. (쿠팡 응답 401)') };
+  if (is(403)) return { fail: no(502, '쿠팡이 요청을 막았어요. 잠시 뒤 다시 해 보고, 계속되면 쿠팡 파트너스의 API 이용 상태를 확인해 주세요. (쿠팡 응답 403)') };
+  if (is(400) || res.ok) return { fail: no(400, notFound) };
+  return { fail: no(502, '쿠팡 쪽에 문제가 있어요. 잠시 뒤 다시 해 주세요.') };
+}
+// 쿠팡 주소를 내 파트너스 링크로 바꿉니다.
 async function deeplink(req, env) {
-  const b = await body(req, 5000);
+  const b = await body(req, 5000), wrong = '쿠팡이 이 주소를 바꾸지 못했어요. 상품 주소가 맞는지 확인해 주세요.';
   let u; try { u = new URL(String(b.url).trim()); } catch {}
   if (!u || !/^https?:$/.test(u.protocol) || u.username || u.port) return no(400, '주소 형식이 아니에요. 쿠팡 상품 주소 전체를 붙여 넣어 주세요.');
   if (isPartner(u)) return json({ ok: true, shortenUrl: u.href, alreadyConverted: true });
   const url = productUrl(u);
   if (!url) return no(400, '쿠팡 상품 주소가 아니에요. coupang.com 주소를 넣어 주세요.');
-  const access = env.COUPANG_ACCESS_KEY?.trim(), secret = env.COUPANG_SECRET_KEY?.trim();
-  if (!access || !secret) return no(503, '쿠팡 API 키가 아직 설정되지 않았어요. Cloudflare Secret에 등록해 주세요.');
+  if (coupangKeys(env).some(k => !k)) return noKeys();
   // 너무 자주 부르면 쿠팡이 이용을 막을 수 있어 한 시간에 15번까지만 부릅니다.
   const now = Date.now();
   const row = await env.DB.prepare("INSERT INTO attempts(ip,n,at) VALUES('coupang',1,?1) ON CONFLICT(ip) DO UPDATE SET n=CASE WHEN at<?2 THEN 1 ELSE n+1 END, at=CASE WHEN at<?2 THEN ?1 ELSE at END RETURNING n,at").bind(now, now - HOUR).first();
-  if (row.n > CP_MAX) return no(429, `한 시간에 ${CP_MAX}번까지만 바꿀 수 있어요. ${Math.max(1, Math.ceil((row.at + HOUR - now) / 6e4))}분 뒤에 다시 해 주세요.`);
-  let res, raw, d = null;
-  try {
-    const send = { coupangUrls: [url] };
-    if (/^[\w-]{1,50}$/.test(b.subId || '')) send.subId = b.subId;
-    res = await fetch(CP_HOST + CP_PATH, {
-      method: 'POST', body: JSON.stringify(send), signal: AbortSignal.timeout(10000),
-      headers: { 'Content-Type': 'application/json;charset=UTF-8', Authorization: await coupangAuth(access, secret, 'POST', CP_PATH) }
-    });
-    raw = await res.text();
-    try { d = JSON.parse(raw); } catch {}
-  } catch { return no(502, '쿠팡에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'); }
-  const code = String(d?.rCode ?? ''), out = d?.data?.[0]?.shortenUrl;
-  if (res.ok && code === '0' && /^https:\/\/(link\.coupang\.com|coupa\.ng)\//.test(out)) return json({ ok: true, shortenUrl: out });
-  // 쿠팡이 돌려준 상태 코드와 메시지를 마지막 한 건만 남깁니다. 키는 지우고 적습니다.
-  const why = JSON.stringify({ at: new Date().toISOString(), status: res.status, code: code.slice(0, 20), body: raw.replaceAll(access, '[key]').replaceAll(secret, '[key]').slice(0, 400) });
-  await putSetting(env, 'coupang_error', why).run();
-  const is = n => res.status === n || code === String(n);
-  if (is(429)) return no(429, '쿠팡 호출 한도를 넘었어요. 한 시간쯤 뒤에 다시 해 주세요.');
-  if (is(401)) return no(502, '쿠팡이 API 키를 받아 주지 않았어요. Cloudflare Secret에 넣은 키 두 개가 맞는지 확인해 주세요. (쿠팡 응답 401)');
-  if (is(403)) return no(502, '쿠팡이 요청을 막았어요. 잠시 뒤 다시 해 보고, 계속되면 쿠팡 파트너스의 API 이용 상태를 확인해 주세요. (쿠팡 응답 403)');
-  if (is(400) || res.ok) return no(400, '쿠팡이 이 주소를 바꾸지 못했어요. 상품 주소가 맞는지 확인해 주세요.');
-  return no(502, '쿠팡 쪽에 문제가 있어요. 잠시 뒤 다시 해 주세요.');
+  if (row.n > CP_MAX) return no(429, `한 시간에 ${CP_MAX}번까지만 바꿀 수 있어요. ${minutes(row.at + HOUR - now)}분 뒤에 다시 해 주세요.`);
+  const send = { coupangUrls: [url] };
+  if (/^[\w-]{1,50}$/.test(b.subId || '')) send.subId = b.subId;
+  const { data, fail } = await coupang(env, 'POST', '/deeplink', '', send, wrong), out = data?.[0]?.shortenUrl;
+  if (fail) return fail;
+  return /^https:\/\/(link\.coupang\.com|coupa\.ng)\//.test(out) ? json({ ok: true, shortenUrl: out }) : no(400, wrong);
+}
+// 검색어로 상품 후보를 찾습니다. 이미지는 쿠팡이 돌려준 주소만 씁니다.
+async function search(req, env) {
+  const word = String((await body(req, 2000)).keyword || '').replace(/\s+/g, ' ').trim().slice(0, 50), none = '맞는 상품을 찾지 못했어요. 검색어를 짧게 바꿔 보세요.';
+  if (word.length < 2) return no(400, '상품명이나 검색어를 두 글자 이상 적어 주세요.');
+  if (coupangKeys(env).some(k => !k)) return noKeys();
+  // 검색은 쿠팡 제한이 더 빡빡해서, 최근 한 시간에 9번까지만 2초 이상 간격으로 부릅니다.
+  const now = Date.now(), last = "FROM attempts WHERE ip LIKE 'find:%' AND at>?1";
+  const ok = await env.DB.prepare(`INSERT INTO attempts(ip,n,at) SELECT 'find:'||?3,1,?3 WHERE (SELECT COUNT(*) ${last})<?4 AND NOT EXISTS(SELECT 1 FROM attempts WHERE ip LIKE 'find:%' AND at>?2) ON CONFLICT(ip) DO NOTHING RETURNING 1 a`).bind(now - HOUR, now - 2000, now, FIND_MAX).first();
+  if (!ok) {
+    const row = await env.DB.prepare(`SELECT COUNT(*) n,MIN(at) at ${last}`).bind(now - HOUR).first();
+    return row.n < FIND_MAX ? no(429, '조금 빨라요. 2초 뒤에 다시 눌러 주세요.') : no(429, `한 시간에 ${FIND_MAX}번까지만 불러올 수 있어요. ${minutes(row.at + HOUR - now)}분 뒤에 다시 해 주세요.`);
+  }
+  const { data, fail } = await coupang(env, 'GET', '/products/search', `keyword=${encodeURIComponent(word)}&limit=10&imageSize=512x512`, undefined, none);
+  if (fail) return fail;
+  const image = v => { const t = String(v || '').replace(/^http:/, 'https:'); return /^https:\/\/([\w-]+\.)*(coupang|coupangcdn)\.com\//.test(t) ? t : ''; };
+  const items = (Array.isArray(data?.productData) ? data.productData : []).filter(p => p?.productName).map(p => ({
+    id: String(p.productId), name: String(p.productName), price: Math.round(p.productPrice) || 0, image: image(p.productImage),
+    url: /^https:\/\/link\.coupang\.com\//.test(p.productUrl) ? p.productUrl : ''
+  }));
+  return items.length ? json({ ok: true, items }) : no(404, none);
 }
 
 async function api(req, env, ctx, path) {
@@ -138,6 +168,7 @@ async function api(req, env, ctx, path) {
     return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   }
   if (route === 'POST /coupang/deeplink') return deeplink(req, env);
+  if (route === 'POST /coupang/search') return search(req, env);
   if (route === 'GET /state') {
     const [items, media, set] = await env.DB.batch([
       env.DB.prepare('SELECT data FROM items WHERE deleted IS NULL'),
